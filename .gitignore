@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.next/
+.turbo/
+*.tsbuildinfo
+.env
+.env.local
+.env.*.local
+postgres_data/
+coverage/
+test-results/
+playwright-report/
+.DS_Store

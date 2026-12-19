@@ -1,0 +1,19 @@
+{
+  "name": "gannar-risk",
+  "private": true,
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "type-check": "turbo type-check",
+    "test": "turbo test",
+    "test:e2e": "turbo test:e2e",
+    "db:migrate": "pnpm --filter @gannar/db migrate",
+    "db:generate": "pnpm --filter @gannar/db generate",
+    "db:seed": "pnpm --filter @gannar/db seed"
+  },
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
