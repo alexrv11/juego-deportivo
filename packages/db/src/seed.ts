@@ -1,0 +1,139 @@
+import { pool } from "./client";
+
+async function seed() {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // Create idempotency_store table
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS idempotency_store (
+        key VARCHAR(150) PRIMARY KEY,
+        response JSONB NOT NULL,
+        created_at TIMESTAMPTZ DEFAULT now()
+      )
+    `);
+
+    // Players with varying risk profiles
+    await client.query(`
+      INSERT INTO players (id, external_id, name, balance, risk_level, risk_score) VALUES
+        ('a1b2c3d4-0001-4000-8000-000000000001', 'player-001', 'Carlos Mendez', 5000.00, 'LOW', 0),
+        ('a1b2c3d4-0002-4000-8000-000000000002', 'player-002', 'Maria Lopez', 12000.00, 'LOW', 5),
+        ('a1b2c3d4-0003-4000-8000-000000000003', 'player-003', 'Juan Perez', 800.00, 'MEDIUM', 25),
+        ('a1b2c3d4-0004-4000-8000-000000000004', 'player-004', 'Ana Garcia', 25000.00, 'HIGH', 55),
+        ('a1b2c3d4-0005-4000-8000-000000000005', 'player-005', 'Diego Torres', 100.00, 'BLOCKED', 90)
+      ON CONFLICT (external_id) DO NOTHING
+    `);
+
+    // Sport events
+    await client.query(`
+      INSERT INTO events (id, external_id, name, home_team, away_team, status, start_time) VALUES
+        ('e1e2e3e4-0001-4000-8000-000000000001', 'evt-001', 'Real Madrid vs Barcelona', 'Real Madrid', 'Barcelona', 'upcoming', now() + interval '2 hours'),
+        ('e1e2e3e4-0002-4000-8000-000000000002', 'evt-002', 'Manchester City vs Liverpool', 'Manchester City', 'Liverpool', 'live', now() - interval '30 minutes'),
+        ('e1e2e3e4-0003-4000-8000-000000000003', 'evt-003', 'Bayern Munich vs PSG', 'Bayern Munich', 'PSG', 'upcoming', now() + interval '1 day'),
+        ('e1e2e3e4-0004-4000-8000-000000000004', 'evt-004', 'Boca Juniors vs River Plate', 'Boca Juniors', 'River Plate', 'upcoming', now() + interval '5 hours'),
+        ('e1e2e3e4-0005-4000-8000-000000000005', 'evt-005', 'Inter Miami vs LA Galaxy', 'Inter Miami', 'LA Galaxy', 'live', now() - interval '15 minutes')
+      ON CONFLICT (external_id) DO NOTHING
+    `);
+
+    // Markets for each event
+    await client.query(`
+      INSERT INTO markets (id, event_id, name, status) VALUES
+        ('m1m2m3m4-0001-4000-8000-000000000001', 'e1e2e3e4-0001-4000-8000-000000000001', 'Match Winner', 'open'),
+        ('m1m2m3m4-0002-4000-8000-000000000002', 'e1e2e3e4-0001-4000-8000-000000000001', 'Over/Under 2.5', 'open'),
+        ('m1m2m3m4-0003-4000-8000-000000000003', 'e1e2e3e4-0001-4000-8000-000000000001', 'Both Teams Score', 'open'),
+        ('m1m2m3m4-0004-4000-8000-000000000004', 'e1e2e3e4-0002-4000-8000-000000000002', 'Match Winner', 'open'),
+        ('m1m2m3m4-0005-4000-8000-000000000005', 'e1e2e3e4-0002-4000-8000-000000000002', 'Over/Under 2.5', 'open'),
+        ('m1m2m3m4-0006-4000-8000-000000000006', 'e1e2e3e4-0003-4000-8000-000000000003', 'Match Winner', 'open'),
+        ('m1m2m3m4-0007-4000-8000-000000000007', 'e1e2e3e4-0004-4000-8000-000000000004', 'Match Winner', 'open'),
+        ('m1m2m3m4-0008-4000-8000-000000000008', 'e1e2e3e4-0005-4000-8000-000000000005', 'Match Winner', 'open'),
+        ('m1m2m3m4-0009-4000-8000-000000000009', 'e1e2e3e4-0005-4000-8000-000000000005', 'Over/Under 2.5', 'open')
+      ON CONFLICT DO NOTHING
+    `);
+
+    // Selections (odds)
+    await client.query(`
+      INSERT INTO selections (id, market_id, name, odds, is_live, result) VALUES
+        -- Real Madrid vs Barcelona: Match Winner
+        ('s1000001-0001-4000-8000-000000000001', 'm1m2m3m4-0001-4000-8000-000000000001', 'Real Madrid', 2.10, false, null),
+        ('s1000001-0002-4000-8000-000000000002', 'm1m2m3m4-0001-4000-8000-000000000001', 'Draw', 3.40, false, null),
+        ('s1000001-0003-4000-8000-000000000003', 'm1m2m3m4-0001-4000-8000-000000000001', 'Barcelona', 3.20, false, null),
+        -- Real Madrid vs Barcelona: Over/Under 2.5
+        ('s1000001-0004-4000-8000-000000000004', 'm1m2m3m4-0002-4000-8000-000000000002', 'Over 2.5', 1.85, false, null),
+        ('s1000001-0005-4000-8000-000000000005', 'm1m2m3m4-0002-4000-8000-000000000002', 'Under 2.5', 1.95, false, null),
+        -- Real Madrid vs Barcelona: Both Teams Score
+        ('s1000001-0006-4000-8000-000000000006', 'm1m2m3m4-0003-4000-8000-000000000003', 'Yes', 1.75, false, null),
+        ('s1000001-0007-4000-8000-000000000007', 'm1m2m3m4-0003-4000-8000-000000000003', 'No', 2.05, false, null),
+        -- Man City vs Liverpool: Match Winner (live)
+        ('s1000001-0008-4000-8000-000000000008', 'm1m2m3m4-0004-4000-8000-000000000004', 'Manchester City', 1.90, true, null),
+        ('s1000001-0009-4000-8000-000000000009', 'm1m2m3m4-0004-4000-8000-000000000004', 'Draw', 3.60, true, null),
+        ('s1000001-0010-4000-8000-000000000010', 'm1m2m3m4-0004-4000-8000-000000000004', 'Liverpool', 4.00, true, null),
+        -- Man City vs Liverpool: Over/Under 2.5 (live)
+        ('s1000001-0011-4000-8000-000000000011', 'm1m2m3m4-0005-4000-8000-000000000005', 'Over 2.5', 1.60, true, null),
+        ('s1000001-0012-4000-8000-000000000012', 'm1m2m3m4-0005-4000-8000-000000000005', 'Under 2.5', 2.30, true, null),
+        -- Bayern vs PSG: Match Winner
+        ('s1000001-0013-4000-8000-000000000013', 'm1m2m3m4-0006-4000-8000-000000000006', 'Bayern Munich', 1.80, false, null),
+        ('s1000001-0014-4000-8000-000000000014', 'm1m2m3m4-0006-4000-8000-000000000006', 'Draw', 3.80, false, null),
+        ('s1000001-0015-4000-8000-000000000015', 'm1m2m3m4-0006-4000-8000-000000000006', 'PSG', 4.20, false, null),
+        -- Boca vs River: Match Winner
+        ('s1000001-0016-4000-8000-000000000016', 'm1m2m3m4-0007-4000-8000-000000000007', 'Boca Juniors', 2.50, false, null),
+        ('s1000001-0017-4000-8000-000000000017', 'm1m2m3m4-0007-4000-8000-000000000007', 'Draw', 3.10, false, null),
+        ('s1000001-0018-4000-8000-000000000018', 'm1m2m3m4-0007-4000-8000-000000000007', 'River Plate', 2.80, false, null),
+        -- Inter Miami vs LA Galaxy: Match Winner (live)
+        ('s1000001-0019-4000-8000-000000000019', 'm1m2m3m4-0008-4000-8000-000000000008', 'Inter Miami', 1.70, true, null),
+        ('s1000001-0020-4000-8000-000000000020', 'm1m2m3m4-0008-4000-8000-000000000008', 'Draw', 3.90, true, null),
+        ('s1000001-0021-4000-8000-000000000021', 'm1m2m3m4-0008-4000-8000-000000000008', 'LA Galaxy', 4.50, true, null),
+        -- Inter Miami vs LA Galaxy: Over/Under 2.5 (live)
+        ('s1000001-0022-4000-8000-000000000022', 'm1m2m3m4-0009-4000-8000-000000000009', 'Over 2.5', 1.55, true, null),
+        ('s1000001-0023-4000-8000-000000000023', 'm1m2m3m4-0009-4000-8000-000000000009', 'Under 2.5', 2.40, true, null)
+      ON CONFLICT DO NOTHING
+    `);
+
+    // Risk rules (8 policies with per-level thresholds)
+    await client.query(`
+      INSERT INTO risk_rules (id, code, name, description, risk_level, value, is_active) VALUES
+        -- MaxStake limits per risk level
+        ('r1r2r3r4-0001-4000-8000-000000000001', 'MAX_STAKE', 'Max Stake LOW', 'Max single bet stake for LOW risk', 'LOW', 1000.00, true),
+        ('r1r2r3r4-0002-4000-8000-000000000002', 'MAX_STAKE', 'Max Stake MEDIUM', 'Max single bet stake for MEDIUM risk', 'MEDIUM', 500.00, true),
+        ('r1r2r3r4-0003-4000-8000-000000000003', 'MAX_STAKE', 'Max Stake HIGH', 'Max single bet stake for HIGH risk', 'HIGH', 200.00, true),
+        -- MaxPayout limits
+        ('r1r2r3r4-0004-4000-8000-000000000004', 'MAX_PAYOUT', 'Max Payout LOW', 'Max potential payout for LOW risk', 'LOW', 50000.00, true),
+        ('r1r2r3r4-0005-4000-8000-000000000005', 'MAX_PAYOUT', 'Max Payout MEDIUM', 'Max potential payout for MEDIUM risk', 'MEDIUM', 20000.00, true),
+        ('r1r2r3r4-0006-4000-8000-000000000006', 'MAX_PAYOUT', 'Max Payout HIGH', 'Max potential payout for HIGH risk', 'HIGH', 5000.00, true),
+        -- Velocity (bets per hour)
+        ('r1r2r3r4-0007-4000-8000-000000000007', 'VELOCITY', 'Velocity LOW', 'Max bets per hour for LOW risk', 'LOW', 30, true),
+        ('r1r2r3r4-0008-4000-8000-000000000008', 'VELOCITY', 'Velocity MEDIUM', 'Max bets per hour for MEDIUM risk', 'MEDIUM', 15, true),
+        ('r1r2r3r4-0009-4000-8000-000000000009', 'VELOCITY', 'Velocity HIGH', 'Max bets per hour for HIGH risk', 'HIGH', 5, true),
+        -- TotalExposure
+        ('r1r2r3r4-0010-4000-8000-000000000010', 'TOTAL_EXPOSURE', 'Total Exposure LOW', 'Max total active exposure for LOW', 'LOW', 10000.00, true),
+        ('r1r2r3r4-0011-4000-8000-000000000011', 'TOTAL_EXPOSURE', 'Total Exposure MEDIUM', 'Max total active exposure for MEDIUM', 'MEDIUM', 5000.00, true),
+        ('r1r2r3r4-0012-4000-8000-000000000012', 'TOTAL_EXPOSURE', 'Total Exposure HIGH', 'Max total active exposure for HIGH', 'HIGH', 2000.00, true),
+        -- EventConcentration (max per event)
+        ('r1r2r3r4-0013-4000-8000-000000000013', 'EVENT_CONCENTRATION', 'Event Concentration LOW', 'Max exposure on single event for LOW', 'LOW', 5000.00, true),
+        ('r1r2r3r4-0014-4000-8000-000000000014', 'EVENT_CONCENTRATION', 'Event Concentration MEDIUM', 'Max exposure on single event for MEDIUM', 'MEDIUM', 2000.00, true),
+        ('r1r2r3r4-0015-4000-8000-000000000015', 'EVENT_CONCENTRATION', 'Event Concentration HIGH', 'Max exposure on single event for HIGH', 'HIGH', 500.00, true),
+        -- LiveBetLimit (concurrent live bets)
+        ('r1r2r3r4-0016-4000-8000-000000000016', 'LIVE_BET_LIMIT', 'Live Bet Limit LOW', 'Max concurrent live bets for LOW', 'LOW', 10, true),
+        ('r1r2r3r4-0017-4000-8000-000000000017', 'LIVE_BET_LIMIT', 'Live Bet Limit MEDIUM', 'Max concurrent live bets for MEDIUM', 'MEDIUM', 5, true),
+        ('r1r2r3r4-0018-4000-8000-000000000018', 'LIVE_BET_LIMIT', 'Live Bet Limit HIGH', 'Max concurrent live bets for HIGH', 'HIGH', 2, true),
+        -- StakeEscalation (multiplier threshold)
+        ('r1r2r3r4-0019-4000-8000-000000000019', 'STAKE_ESCALATION', 'Stake Escalation', 'Stake escalation multiplier trigger', 'LOW', 3.0, true),
+        -- WinRateAnomaly (win rate threshold %)
+        ('r1r2r3r4-0020-4000-8000-000000000020', 'WIN_RATE_ANOMALY', 'Win Rate Anomaly', 'Win rate percentage anomaly threshold', 'LOW', 70, true)
+      ON CONFLICT (code) DO NOTHING
+    `);
+
+    await client.query("COMMIT");
+    console.log("Seed completed successfully");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Seed failed:", error);
+    throw error;
+  } finally {
+    client.release();
+    await pool.end();
+  }
+}
+
+seed();

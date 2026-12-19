@@ -93,21 +93,168 @@ Sentry se integra nativamente con Next.js (`@sentry/nextjs`) y Fastify (`@sentry
 
 ---
 
+## Domain-Driven Design (DDD)
+
+### Bounded Contexts
+
+| Contexto | Tipo | Responsabilidad |
+|----------|------|----------------|
+| **Wallet** | Core Domain | Balance del jugador, reservas, liquidaciones, transacciones |
+| **Betting** | Core Domain | Ciclo de vida de apuestas, selecciones, estado, parlays |
+| **Risk** | Core Domain | Evaluación de riesgo, señales, políticas, scoring, niveles |
+| **Sports** | Supporting | Eventos deportivos, mercados, cuotas, resultados |
+| **Player** | Supporting | Perfiles, KYC, actividad |
+| **Backoffice** | Generic | Admin, reglas, auditoría, reportes |
+
+### Capas DDD (Gateway Server)
+
+```
+Interfaces (HTTP)  →  Application (Commands/Queries)  →  Domain (Puro)  →  Infrastructure (PG)
+```
+
+| Capa | Contenido | Depende de |
+|------|-----------|-----------|
+| **Domain** | Entities, Value Objects, Aggregates, Domain Events, Policies | Nada (lógica pura) |
+| **Application** | Commands (CQRS write), Queries (read), Event Handlers | Domain |
+| **Infrastructure** | PG Repositories, Event Bus, Config | Domain (implementa interfaces) |
+| **Interfaces** | Fastify routes, Zod schemas, Middleware, DI Container | Application |
+
+### Estructura del Gateway (DDD)
+
+```
+server/gateway/src/
+├── domain/
+│   ├── wallet/
+│   │   ├── entities/player-wallet.ts       (Aggregate Root)
+│   │   ├── value-objects/money.ts           (amount + currency, inmutable)
+│   │   ├── events/                          (BalanceReserved, BalanceSettled, BalanceReleased)
+│   │   ├── repositories/wallet-repository.ts (interface)
+│   │   └── errors.ts                        (InsufficientFunds, WalletNotFound)
+│   │
+│   ├── betting/
+│   │   ├── entities/bet.ts                  (Aggregate Root)
+│   │   ├── entities/bet-selection.ts        (Entity dentro del aggregate)
+│   │   ├── value-objects/reserve-id.ts      (idempotency key)
+│   │   ├── value-objects/bet-status.ts      (state machine con transiciones válidas)
+│   │   ├── value-objects/odds.ts            (>= 1.0)
+│   │   ├── events/                          (BetPlaced, BetConfirmed, BetWon, BetLost, BetCancelled)
+│   │   ├── repositories/bet-repository.ts   (interface)
+│   │   └── errors.ts
+│   │
+│   ├── risk/
+│   │   ├── entities/risk-profile.ts         (Aggregate Root — por jugador)
+│   │   ├── entities/risk-rule.ts            (Entity configurable)
+│   │   ├── value-objects/risk-level.ts      (LOW|MEDIUM|HIGH|BLOCKED + fromScore)
+│   │   ├── value-objects/risk-score.ts      (0-100, con decay y signal points)
+│   │   ├── value-objects/signal.ts          (code + severity + details)
+│   │   ├── policies/                        (8 políticas: MaxStake, Velocity, etc.)
+│   │   ├── services/risk-evaluator.ts       (Domain Service — ejecuta todas las políticas)
+│   │   ├── events/                          (RiskEvaluated, RiskLevelChanged)
+│   │   └── repositories/risk-repository.ts
+│   │
+│   ├── sports/
+│   │   ├── entities/                        (SportEvent, Market, Selection)
+│   │   └── value-objects/                   (EventStatus, MarketStatus)
+│   │
+│   └── shared/
+│       ├── aggregate-root.ts                (base con domain events)
+│       ├── entity.ts                        (identidad por ID)
+│       ├── value-object.ts                  (comparación por valor)
+│       ├── domain-event.ts                  (name + occurredAt + payload)
+│       └── result.ts                        (Result<T, E> para error handling)
+│
+├── application/
+│   ├── commands/
+│   │   ├── reserve-bet.command.ts           (orquesta: risk → wallet → bet)
+│   │   ├── confirm-bet.command.ts           (debit)
+│   │   ├── settle-bet.command.ts            (settle win/loss)
+│   │   └── cancel-bet.command.ts
+│   ├── queries/                             (CQRS reads para backoffice)
+│   ├── event-handlers/                      (async: recalcular risk score, etc.)
+│   └── services/idempotency.service.ts      (interface)
+│
+├── infrastructure/
+│   ├── persistence/
+│   │   ├── pg-wallet.repository.ts          (implementa WalletRepository)
+│   │   ├── pg-bet.repository.ts             (implementa BetRepository)
+│   │   └── pg-idempotency.store.ts
+│   ├── messaging/event-bus.ts               (InMemoryEventBus, swappable por SQS)
+│   └── config/database.ts
+│
+├── interfaces/
+│   ├── http/
+│   │   ├── routes/                          (reserve, debit, settle, cancel, health)
+│   │   ├── schemas/                         (Zod validation)
+│   │   └── middleware/                      (error-handler, request-logger)
+│   └── container.ts                         (Dependency Injection)
+│
+└── index.ts                                 (Bootstrap)
+```
+
+### Aggregates y Reglas de Consistencia
+
+```
+Bet (Aggregate Root)
+├── BetSelection[]        ← no existe sin Bet
+├── ReserveId             ← identidad + idempotencia
+└── BetStatus             ← state machine:
+                             reserved → debited → won/lost
+                             reserved → cancelled
+                             reserved/debited → won/lost (out-of-order settle)
+
+PlayerWallet (Aggregate Root)
+├── Money (balance)       ← CHECK >= 0 en DB
+└── emite domain events   ← BalanceReserved, BalanceSettled, BalanceReleased
+
+RiskProfile (Aggregate Root)
+├── RiskLevel             ← derivado de RiskScore
+├── RiskScore             ← 0-100, decay temporal
+└── emite events          ← RiskLevelChanged cuando cruza umbral
+```
+
+### Flujo del Command `reserve` (DDD)
+
+```
+HTTP POST /api/reserve
+  │
+  ├─ Zod valida el schema
+  ├─ ReserveBetCommand.execute()
+  │   │
+  │   ├─ ReserveId.create() ← Value Object valida formato
+  │   ├─ IdempotencyService.check() ← si existe, retorna cached
+  │   │
+  │   ├─ BEGIN TRANSACTION
+  │   │   ├─ WalletRepo.findByPlayerIdForUpdate() ← SELECT FOR UPDATE
+  │   │   ├─ RiskRepo.findActiveRules() ← cached en memoria
+  │   │   ├─ BetRepo.recentStakes/exposure/winLoss() ← contexto
+  │   │   │
+  │   │   ├─ RiskEvaluator.evaluate(ctx, rules) ← Domain Service
+  │   │   │   ├─ MaxStakePolicy.evaluate()
+  │   │   │   ├─ VelocityPolicy.evaluate()
+  │   │   │   ├─ ... (8 políticas)
+  │   │   │   └─ return { accepted, signals, reason }
+  │   │   │
+  │   │   ├─ if rejected → Bet.reject() ← Aggregate method
+  │   │   ├─ if accepted:
+  │   │   │   ├─ PlayerWallet.reserve(money) ← Aggregate method
+  │   │   │   ├─ Bet.place(selections) ← Aggregate method
+  │   │   │   └─ domain events queued internally
+  │   │   │
+  │   │   ├─ BetRepo.save()
+  │   │   ├─ WalletRepo.save()
+  │   │   ├─ IdempotencyService.record()
+  │   │   └─ COMMIT
+  │   │
+  │   └─ EventBus.publish(events) ← async, post-commit
+  │       ├─ OnBetPlaced → recalculate risk score
+  │       └─ OnRiskLevelChanged → notify backoffice
+  │
+  └─ HTTP 200 { status, reserveId, reason?, signals? }
+```
+
+---
+
 ## Modelo de Dominio
-
-### Entidades Principales
-
-```
-Player       → balance, risk_level, risk_score
-Event        → partido con status (upcoming | live | finished)
-Market       → "Ganador del partido", "Más de 2.5 goles", etc.
-Selection    → resultado específico con cuotas (odds)
-Bet          → agrupa selecciones, tiene stake + potential_payout
-Transaction  → registro inmutable de cada movimiento de dinero
-RiskSignal   → señal individual detectada en una apuesta
-RiskRule     → umbral configurable (editable desde back office)
-RuleChangeLog → auditoría de cada modificación de reglas
-```
 
 ### Modelo de Saldo del Jugador
 
@@ -490,7 +637,7 @@ gannar-risk/
 │       └── package.json
 │
 ├── server/
-│   └── provider-api/        ← Fastify standalone (hot path)
+│   └── gateway/        ← Fastify standalone (hot path)
 │       ├── src/
 │       │   ├── index.ts          (server bootstrap)
 │       │   ├── routes/
@@ -573,7 +720,7 @@ Justificación de la separación:
        ▼    ▼    ▼
   ┌──────────────────────────────────────────────┐
   │         Fastify API Server (hot path)        │
-  │         server/provider-api                  │
+  │         server/gateway                  │
   │                                              │
   │  ┌───────────┐ ┌──────────┐ ┌────────────┐  │
   │  │  Wallet   │ │   Risk   │ │Idempotency │  │

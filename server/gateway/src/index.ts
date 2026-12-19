@@ -1,0 +1,44 @@
+import Fastify from "fastify";
+import { createPool } from "./infrastructure/config/database";
+import { createContainer } from "./interfaces/container";
+import { reserveRoute } from "./interfaces/http/routes/reserve.route";
+import { debitRoute } from "./interfaces/http/routes/debit.route";
+import { settleRoute } from "./interfaces/http/routes/settle.route";
+import { cancelRoute } from "./interfaces/http/routes/cancel.route";
+import { healthRoute } from "./interfaces/http/routes/health.route";
+import { errorHandler } from "./interfaces/http/middleware/error-handler";
+
+const PORT = Number(process.env.PORT) || 3001;
+
+async function start() {
+  const pool = createPool();
+  await pool.query("SELECT 1");
+
+  const container = createContainer(pool);
+
+  const app = Fastify({
+    logger: {
+      level: process.env.LOG_LEVEL || "info",
+      transport:
+        process.env.NODE_ENV === "development"
+          ? { target: "pino-pretty" }
+          : undefined,
+    },
+  });
+
+  app.setErrorHandler(errorHandler);
+
+  await app.register(healthRoute);
+  await app.register(reserveRoute(container.reserveBetCommand), { prefix: "/api" });
+  await app.register(debitRoute(container.confirmBetCommand), { prefix: "/api" });
+  await app.register(settleRoute(container.settleBetCommand), { prefix: "/api" });
+  await app.register(cancelRoute(container.cancelBetCommand), { prefix: "/api" });
+
+  await app.listen({ port: PORT, host: "0.0.0.0" });
+  app.log.info(`Gateway running on port ${PORT}`);
+}
+
+start().catch((err) => {
+  console.error("Failed to start gateway:", err);
+  process.exit(1);
+});

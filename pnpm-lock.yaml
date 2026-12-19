@@ -230,7 +230,7 @@ importers:
         specifier: ^2.0.0
         version: 2.1.9(@types/node@26.6.12)(terser@5.51.4)
 
-  server/provider-api:
+  server/gateway:
     dependencies:
       '@gannar/db':
         specifier: workspace:*

@@ -123,3 +123,9 @@ export const ruleChangeHistory = pgTable("rule_change_history", {
   changedBy: varchar("changed_by", { length: 100 }),
   changedAt: timestamp("changed_at", { withTimezone: true }).defaultNow(),
 });
+
+export const idempotencyStore = pgTable("idempotency_store", {
+  key: varchar("key", { length: 150 }).primaryKey(),
+  response: jsonb("response").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});

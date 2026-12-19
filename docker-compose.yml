@@ -16,11 +16,11 @@ services:
       timeout: 5s
       retries: 5
 
-  provider-api:
+  gateway:
     build:
       context: .
-      dockerfile: server/provider-api/Dockerfile
-    container_name: gannar-provider-api
+      dockerfile: server/gateway/Dockerfile
+    container_name: gannar-gateway
     ports:
       - "3001:3001"
     environment:

@@ -1,0 +1,34 @@
+import type { Pool } from "pg";
+import { PgWalletRepository } from "../infrastructure/persistence/pg-wallet.repository";
+import { PgBetRepository } from "../infrastructure/persistence/pg-bet.repository";
+import { PgRiskRepository } from "../infrastructure/persistence/pg-risk.repository";
+import { PgIdempotencyStore } from "../infrastructure/persistence/pg-idempotency.store";
+import { InMemoryEventBus } from "../infrastructure/messaging/event-bus";
+import { ReserveBetCommand } from "../application/commands/reserve-bet.command";
+import { ConfirmBetCommand } from "../application/commands/confirm-bet.command";
+import { SettleBetCommand } from "../application/commands/settle-bet.command";
+import { CancelBetCommand } from "../application/commands/cancel-bet.command";
+
+export interface Container {
+  reserveBetCommand: ReserveBetCommand;
+  confirmBetCommand: ConfirmBetCommand;
+  settleBetCommand: SettleBetCommand;
+  cancelBetCommand: CancelBetCommand;
+  eventBus: InMemoryEventBus;
+}
+
+export function createContainer(pool: Pool): Container {
+  const walletRepo = new PgWalletRepository();
+  const betRepo = new PgBetRepository();
+  const riskRepo = new PgRiskRepository(pool);
+  const idempotency = new PgIdempotencyStore();
+  const eventBus = new InMemoryEventBus();
+
+  return {
+    reserveBetCommand: new ReserveBetCommand(pool, walletRepo, betRepo, riskRepo, idempotency, eventBus),
+    confirmBetCommand: new ConfirmBetCommand(pool, betRepo, idempotency, eventBus),
+    settleBetCommand: new SettleBetCommand(pool, walletRepo, betRepo, idempotency, eventBus),
+    cancelBetCommand: new CancelBetCommand(pool, walletRepo, betRepo, idempotency, eventBus),
+    eventBus,
+  };
+}
