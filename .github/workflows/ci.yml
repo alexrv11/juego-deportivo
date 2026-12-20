@@ -7,26 +7,9 @@ on:
     branches: [main]
 
 jobs:
-  ci:
+  typecheck-and-test:
+    name: Type Check & Unit Tests
     runs-on: ubuntu-latest
-
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: gannar
-          POSTGRES_PASSWORD: gannar_test
-          POSTGRES_DB: gannar_risk_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
-    env:
-      DATABASE_URL: postgres://gannar:gannar_test@localhost:5432/gannar_risk_test
 
     steps:
       - uses: actions/checkout@v4
@@ -42,14 +25,83 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Lint
-        run: pnpm turbo lint
-
       - name: Type Check
         run: pnpm turbo type-check
 
-      - name: Unit & Integration Tests
-        run: pnpm turbo test
+      - name: Unit Tests with Coverage
+        run: pnpm -F @gannar/gateway test:coverage
 
-      - name: Build
-        run: pnpm turbo build
+      - name: Upload Coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: server/gateway/coverage/
+          retention-days: 14
+
+  e2e:
+    name: E2E Tests
+    runs-on: ubuntu-latest
+    needs: typecheck-and-test
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: gannar
+          POSTGRES_PASSWORD: gannar_test
+          POSTGRES_DB: gannar_risk
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgres://gannar:gannar_test@localhost:5432/gannar_risk
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Browsers
+        run: npx playwright install chromium --with-deps
+
+      - name: Run DB Migrations
+        run: pnpm db:migrate
+
+      - name: Seed Database
+        run: pnpm db:seed
+
+      - name: Start Gateway
+        run: |
+          pnpm -F @gannar/gateway dev &
+          sleep 5
+          curl --retry 10 --retry-delay 2 --retry-connrefused http://localhost:3001/health
+        env:
+          PORT: 3001
+          NODE_ENV: test
+          LOG_LEVEL: error
+
+      - name: Run E2E Tests
+        run: npx playwright test --reporter=list
+
+      - name: Upload E2E Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14

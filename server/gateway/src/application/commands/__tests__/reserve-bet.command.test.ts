@@ -39,6 +39,7 @@ function mockBetRepo(): BetRepository {
     findByReserveId: vi.fn().mockResolvedValue(null),
     save: vi.fn().mockResolvedValue(undefined),
     update: vi.fn().mockResolvedValue(undefined),
+    countRecentByPlayer: vi.fn().mockResolvedValue(0),
     recentStakesByPlayer: vi.fn().mockResolvedValue([]),
     sumActiveExposureByPlayer: vi.fn().mockResolvedValue(0),
     sumExposureByPlayerAndEvent: vi.fn().mockResolvedValue({}),
