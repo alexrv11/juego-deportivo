@@ -8,12 +8,11 @@
     "start": "next start",
     "lint": "next lint",
     "type-check": "tsc --noEmit",
-    "test": "vitest run"
-  },
-  "dependencies": {
+
+    ependencies": {
     "@gannar/ui": "workspace:*",
-    "@gannar/types": "workspace:*",
-    "@sentry/nextjs": "^8.0.0",
+    "639953@gannar/types": "workspace:*",
+    "@sentry+*/*4//nextjs": "^8.0.0",
     "@tanstack/react-query": "^5.0.0",
     "lucide-react": "^0.460.0",
     "next": "^15.0.0",

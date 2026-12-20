@@ -28,11 +28,6 @@ const severityVariant: Record<string, "info" | "warning" | "danger"> = {
   critical: "danger",
 };
 
-const severityOrder: Record<string, number> = {
-  critical: 0,
-  warning: 1,
-  info: 2,
-};
 
 export default function SignalsPage() {
   const criticalCount = signals.filter((s) => s.severity === "critical").length;

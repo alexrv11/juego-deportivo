@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { montserrat } from "@gannar/ui/theme";
-import "@gannar/ui/globals.css";
+import "./globals.css";
 import { Sidebar } from "../components/sidebar";
 
 export const metadata: Metadata = {

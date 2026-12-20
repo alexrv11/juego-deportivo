@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { montserrat } from "@gannar/ui/theme";
-import "@gannar/ui/globals.css";
+import "./globals.css";
 
 export const metadata: Metadata = {
   title: "GANNAR Sports",

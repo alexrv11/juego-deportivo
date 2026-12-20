@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@source "../components/**/*.tsx";
+@source "../app/**/*.tsx";
+@source "../../../packages/ui/src/**/*.tsx";
+
+:root {
+  --background-primary: #0B1426;
+  --background-card: #111D33;
+  --background-card-hover: #162440;
+  --background-input: #0D1829;
+
+  --text-primary: #FFFFFF;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+
+  --accent-primary: #4A9EF5;
+  --accent-primary-hover: #3B8DE0;
+
+  --status-success: #22C55E;
+  --status-danger: #EF4444;
+  --status-warning: #F59E0B;
+  --status-info: #3B82F6;
+
+  --risk-low: #22C55E;
+  --risk-medium: #F59E0B;
+  --risk-high: #EF4444;
+  --risk-blocked: #1E1E1E;
+
+  --border-default: #1E293B;
+  --border-hover: #334155;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+}
+
+body {
+  background-color: var(--background-primary);
+  color: var(--text-primary);
+  font-family: var(--font-montserrat), system-ui, sans-serif;
+}
