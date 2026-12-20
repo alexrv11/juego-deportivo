@@ -17,6 +17,7 @@ interface BetSlipProps {
   onRemove: (id: string) => void;
   onClear: () => void;
   onPlaceBet: () => void;
+  loading?: boolean;
 }
 
 export function BetSlip({
@@ -26,6 +27,7 @@ export function BetSlip({
   onRemove,
   onClear,
   onPlaceBet,
+  loading,
 }: BetSlipProps) {
   const stakeNum = parseFloat(stake) || 0;
   const totalOdds = selections.reduce((acc, s) => acc * s.odds, 1);
@@ -122,10 +124,10 @@ export function BetSlip({
       <Button
         className="w-full"
         size="lg"
-        disabled={stakeNum <= 0 || selections.length === 0}
+        disabled={stakeNum <= 0 || selections.length === 0 || loading}
         onClick={onPlaceBet}
       >
-        Place Bet
+        {loading ? "Placing..." : "Place Bet"}
       </Button>
     </div>
   );

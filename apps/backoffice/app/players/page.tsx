@@ -1,5 +1,7 @@
+"use client";
+
 import Link from "next/link";
-import { Users } from "lucide-react";
+import { Users, Loader2 } from "lucide-react";
 import { Card, RiskBadge, Button } from "@gannar/ui";
 import {
   Table,
@@ -9,20 +11,21 @@ import {
   TableHead,
   TableCell,
 } from "@gannar/ui";
-import type { RiskLevel } from "@gannar/types";
-
-const players = [
-  { id: "player-001", name: "Carlos Mendez", balance: 5000, riskLevel: "LOW" as RiskLevel, riskScore: 0 },
-  { id: "player-002", name: "Maria Lopez", balance: 12000, riskLevel: "LOW" as RiskLevel, riskScore: 5 },
-  { id: "player-003", name: "Juan Perez", balance: 800, riskLevel: "MEDIUM" as RiskLevel, riskScore: 25 },
-  { id: "player-004", name: "Ana Garcia", balance: 25000, riskLevel: "HIGH" as RiskLevel, riskScore: 55 },
-  { id: "player-005", name: "Diego Torres", balance: 100, riskLevel: "BLOCKED" as RiskLevel, riskScore: 90 },
-];
+import { usePlayers } from "../../hooks/use-players";
 
 export default function PlayersPage() {
+  const { data: players = [], isLoading } = usePlayers();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-16">
+        <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-primary)]" />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
@@ -38,7 +41,6 @@ export default function PlayersPage() {
         </span>
       </div>
 
-      {/* Table */}
       <Card className="p-0 overflow-hidden">
         <Table>
           <TableHeader>
@@ -56,14 +58,14 @@ export default function PlayersPage() {
               <TableRow key={player.id}>
                 <TableCell>
                   <Link
-                    href={`/players/${player.id}`}
+                    href={`/players/${player.externalId}`}
                     className="font-medium text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors"
                   >
                     {player.name}
                   </Link>
                 </TableCell>
-                <TableCell className="font-mono text-xs">{player.id}</TableCell>
-                <TableCell>${player.balance.toLocaleString()}</TableCell>
+                <TableCell className="font-mono text-xs">{player.externalId}</TableCell>
+                <TableCell>${parseFloat(player.balance).toLocaleString("en-US", { minimumFractionDigits: 2 })}</TableCell>
                 <TableCell>
                   <RiskBadge level={player.riskLevel} />
                 </TableCell>
@@ -87,7 +89,7 @@ export default function PlayersPage() {
                   </div>
                 </TableCell>
                 <TableCell>
-                  <Link href={`/players/${player.id}`}>
+                  <Link href={`/players/${player.externalId}`}>
                     <Button variant="ghost" size="sm">
                       View
                     </Button>

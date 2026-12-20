@@ -2,33 +2,43 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Clock, Zap, BarChart3 } from "lucide-react";
-import { Card } from "@gannar/ui";
-import { Badge } from "@gannar/ui";
+import { Clock, Zap, BarChart3, Loader2 } from "lucide-react";
+import { Card, Badge } from "@gannar/ui";
 import { EventFilters } from "./event-filters";
+import { useEvents } from "../hooks/use-events";
 
-interface SportEvent {
-  id: string;
-  name: string;
-  homeTeam: string;
-  awayTeam: string;
-  status: "live" | "upcoming";
-  startTime: string;
-  markets: number;
+function formatTimeUntil(isoDate: string): string {
+  const diff = new Date(isoDate).getTime() - Date.now();
+  if (diff < 0) return "In progress";
+  const hours = Math.floor(diff / (1000 * 60 * 60));
+  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  if (hours >= 24) return `${Math.floor(hours / 24)}d`;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  return `${minutes}m`;
 }
-
-const events: SportEvent[] = [
-  { id: "evt-001", name: "Real Madrid vs Barcelona", homeTeam: "Real Madrid", awayTeam: "Barcelona", status: "upcoming", startTime: "2h", markets: 3 },
-  { id: "evt-002", name: "Manchester City vs Liverpool", homeTeam: "Manchester City", awayTeam: "Liverpool", status: "live", startTime: "30min", markets: 2 },
-  { id: "evt-003", name: "Bayern Munich vs PSG", homeTeam: "Bayern Munich", awayTeam: "PSG", status: "upcoming", startTime: "1d", markets: 1 },
-  { id: "evt-004", name: "Boca Juniors vs River Plate", homeTeam: "Boca Juniors", awayTeam: "River Plate", status: "upcoming", startTime: "5h", markets: 1 },
-  { id: "evt-005", name: "Inter Miami vs LA Galaxy", homeTeam: "Inter Miami", awayTeam: "LA Galaxy", status: "live", startTime: "15min", markets: 2 },
-];
 
 export function EventsGrid() {
   const [filter, setFilter] = useState<"all" | "live" | "upcoming">("all");
+  const { data: events = [], isLoading, error } = useEvents();
 
   const filtered = filter === "all" ? events : events.filter((e) => e.status === filter);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-16">
+        <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-primary)]" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-16 text-[var(--text-muted)]">
+        <p className="text-lg">Failed to load events</p>
+        <p className="text-sm mt-1">{error.message}</p>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -38,7 +48,7 @@ export function EventsGrid() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filtered.map((event) => (
-          <Link key={event.id} href={`/match/${event.id}`}>
+          <Link key={event.id} href={`/match/${event.externalId}`}>
             <Card hover className="h-full">
               <div className="flex items-center justify-between mb-4">
                 {event.status === "live" ? (
@@ -54,7 +64,7 @@ export function EventsGrid() {
                 )}
                 <span className="flex items-center gap-1 text-xs text-[var(--text-muted)]">
                   <Clock className="h-3 w-3" />
-                  {event.startTime}
+                  {event.startTime ? formatTimeUntil(event.startTime) : "TBD"}
                 </span>
               </div>
 
@@ -81,7 +91,7 @@ export function EventsGrid() {
 
               <div className="mt-4 pt-3 border-t border-[var(--border-default)] flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
                 <BarChart3 className="h-3 w-3" />
-                {event.markets} {event.markets === 1 ? "market" : "markets"}
+                {event.marketCount} {event.marketCount === 1 ? "market" : "markets"}
               </div>
             </Card>
           </Link>

@@ -1,102 +1,68 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import Link from "next/link";
-import { ArrowLeft, Clock, Zap, ChevronDown, Trophy, Wallet } from "lucide-react";
+import { ArrowLeft, Clock, Zap, ChevronDown, Trophy, Wallet, Loader2 } from "lucide-react";
 import { Card, Badge, Button } from "@gannar/ui";
 import { BetSlip, type BetSelection } from "./bet-slip";
+import { useEvent, type Selection } from "../hooks/use-events";
+import { useBalance } from "../hooks/use-player";
+import { usePlaceBet } from "../hooks/use-place-bet";
 
-interface Selection {
-  id: string;
-  name: string;
-  odds: number;
+function formatTimeUntil(isoDate: string): string {
+  const diff = new Date(isoDate).getTime() - Date.now();
+  if (diff < 0) return "In progress";
+  const hours = Math.floor(diff / (1000 * 60 * 60));
+  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  if (hours >= 24) return `${Math.floor(hours / 24)}d`;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  return `${minutes}m`;
 }
-
-interface Market {
-  name: string;
-  selections: Selection[];
-}
-
-interface MatchEvent {
-  id: string;
-  homeTeam: string;
-  awayTeam: string;
-  status: "live" | "upcoming";
-  startTime: string;
-}
-
-const allEvents: Record<string, MatchEvent> = {
-  "evt-001": { id: "evt-001", homeTeam: "Real Madrid", awayTeam: "Barcelona", status: "upcoming", startTime: "2h" },
-  "evt-002": { id: "evt-002", homeTeam: "Manchester City", awayTeam: "Liverpool", status: "live", startTime: "30min" },
-  "evt-003": { id: "evt-003", homeTeam: "Bayern Munich", awayTeam: "PSG", status: "upcoming", startTime: "1d" },
-  "evt-004": { id: "evt-004", homeTeam: "Boca Juniors", awayTeam: "River Plate", status: "upcoming", startTime: "5h" },
-  "evt-005": { id: "evt-005", homeTeam: "Inter Miami", awayTeam: "LA Galaxy", status: "live", startTime: "15min" },
-};
-
-const allMarkets: Record<string, Market[]> = {
-  "evt-001": [
-    { name: "Match Winner", selections: [
-      { id: "s1", name: "Real Madrid", odds: 2.10 },
-      { id: "s2", name: "Draw", odds: 3.40 },
-      { id: "s3", name: "Barcelona", odds: 3.20 },
-    ]},
-    { name: "Over/Under 2.5", selections: [
-      { id: "s4", name: "Over 2.5", odds: 1.85 },
-      { id: "s5", name: "Under 2.5", odds: 1.95 },
-    ]},
-    { name: "Both Teams Score", selections: [
-      { id: "s6", name: "Yes", odds: 1.75 },
-      { id: "s7", name: "No", odds: 2.05 },
-    ]},
-  ],
-  "evt-002": [
-    { name: "Match Winner", selections: [
-      { id: "s8", name: "Manchester City", odds: 1.90 },
-      { id: "s9", name: "Draw", odds: 3.60 },
-      { id: "s10", name: "Liverpool", odds: 3.80 },
-    ]},
-    { name: "Over/Under 2.5", selections: [
-      { id: "s11", name: "Over 2.5", odds: 1.70 },
-      { id: "s12", name: "Under 2.5", odds: 2.10 },
-    ]},
-  ],
-  "evt-003": [
-    { name: "Match Winner", selections: [
-      { id: "s13", name: "Bayern Munich", odds: 2.00 },
-      { id: "s14", name: "Draw", odds: 3.50 },
-      { id: "s15", name: "PSG", odds: 3.30 },
-    ]},
-  ],
-  "evt-004": [
-    { name: "Match Winner", selections: [
-      { id: "s16", name: "Boca Juniors", odds: 2.50 },
-      { id: "s17", name: "Draw", odds: 3.10 },
-      { id: "s18", name: "River Plate", odds: 2.80 },
-    ]},
-  ],
-  "evt-005": [
-    { name: "Match Winner", selections: [
-      { id: "s19", name: "Inter Miami", odds: 2.20 },
-      { id: "s20", name: "Draw", odds: 3.30 },
-      { id: "s21", name: "LA Galaxy", odds: 3.10 },
-    ]},
-    { name: "Over/Under 2.5", selections: [
-      { id: "s22", name: "Over 2.5", odds: 1.80 },
-      { id: "s23", name: "Under 2.5", odds: 2.00 },
-    ]},
-  ],
-};
 
 export function MatchDetail({ eventId }: { eventId: string }) {
   const [betSelections, setBetSelections] = useState<BetSelection[]>([]);
   const [stake, setStake] = useState("");
   const [expandedMarkets, setExpandedMarkets] = useState<Record<string, boolean>>({});
-  const [betPlaced, setBetPlaced] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
 
-  const event = allEvents[eventId];
-  const markets = allMarkets[eventId] ?? [];
+  const { data: event, isLoading, error } = useEvent(eventId);
+  const { balance, isLoading: balanceLoading } = useBalance();
+  const placeBet = usePlaceBet();
 
-  if (!event) {
+  const handlePlaceBet = useCallback(() => {
+    if (!event) return;
+    const stakeNum = parseFloat(stake);
+    if (stakeNum <= 0 || betSelections.length === 0) return;
+
+    placeBet.mutate(
+      {
+        selections: betSelections,
+        stake: stakeNum,
+        eventExternalId: event.externalId,
+        isLive: event.status === "live",
+      },
+      {
+        onSuccess: () => {
+          setShowSuccess(true);
+          setTimeout(() => {
+            setBetSelections([]);
+            setStake("");
+            setShowSuccess(false);
+          }, 2000);
+        },
+      },
+    );
+  }, [event, stake, betSelections, placeBet]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-primary)]" />
+      </div>
+    );
+  }
+
+  if (error || !event) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
@@ -109,7 +75,8 @@ export function MatchDetail({ eventId }: { eventId: string }) {
     );
   }
 
-  // Default all markets to expanded
+  const markets = event.markets ?? [];
+
   const isExpanded = (name: string) => expandedMarkets[name] !== false;
 
   const toggleMarket = (name: string) => {
@@ -128,20 +95,15 @@ export function MatchDetail({ eventId }: { eventId: string }) {
           id: selection.id,
           marketName,
           selectionName: selection.name,
-          odds: selection.odds,
+          odds: parseFloat(selection.odds),
         },
       ]);
     }
   };
 
-  const handlePlaceBet = () => {
-    setBetPlaced(true);
-    setTimeout(() => {
-      setBetSelections([]);
-      setStake("");
-      setBetPlaced(false);
-    }, 2000);
-  };
+  const displayBalance = balanceLoading
+    ? "$..."
+    : `$${balance.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 
   return (
     <div className="min-h-screen">
@@ -161,7 +123,7 @@ export function MatchDetail({ eventId }: { eventId: string }) {
             >
               <Wallet className="h-4 w-4 text-[var(--accent-primary)]" />
               <span className="text-sm font-semibold text-[var(--text-primary)]">
-                $5,000.00
+                {displayBalance}
               </span>
             </Link>
           </div>
@@ -194,7 +156,11 @@ export function MatchDetail({ eventId }: { eventId: string }) {
             )}
             <span className="flex items-center gap-1 text-sm text-[var(--text-muted)]">
               <Clock className="h-4 w-4" />
-              {event.status === "live" ? `${event.startTime} played` : `Starts in ${event.startTime}`}
+              {event.status === "live"
+                ? "In progress"
+                : event.startTime
+                  ? `Starts in ${formatTimeUntil(event.startTime)}`
+                  : "TBD"}
             </span>
           </div>
           <div className="flex items-center justify-center gap-6 py-4">
@@ -214,10 +180,19 @@ export function MatchDetail({ eventId }: { eventId: string }) {
         </Card>
 
         {/* Success banner */}
-        {betPlaced && (
+        {showSuccess && (
           <div className="mb-6 bg-green-500/15 border border-green-500/30 rounded-[var(--radius-md)] p-4 text-center">
             <p className="text-sm font-medium text-green-400">
               Bet placed successfully!
+            </p>
+          </div>
+        )}
+
+        {/* Error banner */}
+        {placeBet.isError && (
+          <div className="mb-6 bg-red-500/15 border border-red-500/30 rounded-[var(--radius-md)] p-4 text-center">
+            <p className="text-sm font-medium text-red-400">
+              {placeBet.error instanceof Error ? placeBet.error.message : "Failed to place bet"}
             </p>
           </div>
         )}
@@ -228,7 +203,7 @@ export function MatchDetail({ eventId }: { eventId: string }) {
           <div className="lg:col-span-2 space-y-4">
             <h2 className="text-lg font-semibold text-[var(--text-primary)]">Markets</h2>
             {markets.map((market) => (
-              <Card key={market.name}>
+              <Card key={market.id}>
                 <button
                   onClick={() => toggleMarket(market.name)}
                   className="w-full flex items-center justify-between mb-0"
@@ -244,28 +219,31 @@ export function MatchDetail({ eventId }: { eventId: string }) {
                 </button>
                 {isExpanded(market.name) && (
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-4">
-                    {market.selections.map((sel) => (
-                      <button
-                        key={sel.id}
-                        onClick={() => toggleSelection(market.name, sel)}
-                        className={`flex flex-col items-center gap-1 p-3 rounded-[var(--radius-md)] border transition-colors ${
-                          isSelected(sel.id)
-                            ? "bg-[var(--accent-primary)]/15 border-[var(--accent-primary)] text-[var(--accent-primary)]"
-                            : "bg-[var(--background-primary)] border-[var(--border-default)] hover:border-[var(--border-hover)]"
-                        }`}
-                      >
-                        <span className="text-xs text-[var(--text-secondary)]">
-                          {sel.name}
-                        </span>
-                        <span className={`text-sm font-bold ${
-                          isSelected(sel.id)
-                            ? "text-[var(--accent-primary)]"
-                            : "text-[var(--text-primary)]"
-                        }`}>
-                          {sel.odds.toFixed(2)}
-                        </span>
-                      </button>
-                    ))}
+                    {market.selections.map((sel) => {
+                      const odds = parseFloat(sel.odds);
+                      return (
+                        <button
+                          key={sel.id}
+                          onClick={() => toggleSelection(market.name, sel)}
+                          className={`flex flex-col items-center gap-1 p-3 rounded-[var(--radius-md)] border transition-colors ${
+                            isSelected(sel.id)
+                              ? "bg-[var(--accent-primary)]/15 border-[var(--accent-primary)] text-[var(--accent-primary)]"
+                              : "bg-[var(--background-primary)] border-[var(--border-default)] hover:border-[var(--border-hover)]"
+                          }`}
+                        >
+                          <span className="text-xs text-[var(--text-secondary)]">
+                            {sel.name}
+                          </span>
+                          <span className={`text-sm font-bold ${
+                            isSelected(sel.id)
+                              ? "text-[var(--accent-primary)]"
+                              : "text-[var(--text-primary)]"
+                          }`}>
+                            {odds.toFixed(2)}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </Card>
@@ -287,6 +265,7 @@ export function MatchDetail({ eventId }: { eventId: string }) {
                   setStake("");
                 }}
                 onPlaceBet={handlePlaceBet}
+                loading={placeBet.isPending}
               />
             </div>
           </div>

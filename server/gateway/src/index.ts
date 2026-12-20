@@ -1,4 +1,5 @@
 import Fastify from "fastify";
+import cors from "@fastify/cors";
 import { createPool } from "./infrastructure/config/database";
 import { createContainer } from "./interfaces/container";
 import { reserveRoute } from "./interfaces/http/routes/reserve.route";
@@ -6,6 +7,7 @@ import { debitRoute } from "./interfaces/http/routes/debit.route";
 import { settleRoute } from "./interfaces/http/routes/settle.route";
 import { cancelRoute } from "./interfaces/http/routes/cancel.route";
 import { healthRoute } from "./interfaces/http/routes/health.route";
+import { queryRoutes } from "./interfaces/http/routes/query.routes";
 import { errorHandler } from "./interfaces/http/middleware/error-handler";
 
 const PORT = Number(process.env.PORT) || 3001;
@@ -26,9 +28,19 @@ async function start() {
     },
   });
 
+  await app.register(cors, {
+    origin: [
+      "http://localhost:3000",
+      "http://localhost:3002",
+      "http://localhost:3003",
+    ],
+    methods: ["GET", "POST"],
+  });
+
   app.setErrorHandler(errorHandler);
 
   await app.register(healthRoute);
+  await app.register(queryRoutes(pool), { prefix: "/api" });
   await app.register(reserveRoute(container.reserveBetCommand), { prefix: "/api" });
   await app.register(debitRoute(container.confirmBetCommand), { prefix: "/api" });
   await app.register(settleRoute(container.settleBetCommand), { prefix: "/api" });

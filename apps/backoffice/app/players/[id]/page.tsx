@@ -1,6 +1,9 @@
+"use client";
+
+import { use } from "react";
 import Link from "next/link";
-import { ArrowLeft, Wallet, AlertTriangle } from "lucide-react";
-import { Card, Badge, RiskBadge, Button } from "@gannar/ui";
+import { ArrowLeft, Wallet, AlertTriangle, Loader2 } from "lucide-react";
+import { Card, Badge, RiskBadge } from "@gannar/ui";
 import {
   Table,
   TableHeader,
@@ -9,88 +12,7 @@ import {
   TableHead,
   TableCell,
 } from "@gannar/ui";
-import type { RiskLevel } from "@gannar/types";
-
-const playersMap: Record<
-  string,
-  {
-    id: string;
-    name: string;
-    balance: number;
-    riskLevel: RiskLevel;
-    riskScore: number;
-    bets: { id: string; event: string; stake: number; status: string; time: string }[];
-    signals: { signal: string; severity: "info" | "warning" | "critical"; time: string; details: string }[];
-  }
-> = {
-  "player-001": {
-    id: "player-001",
-    name: "Carlos Mendez",
-    balance: 5000,
-    riskLevel: "LOW",
-    riskScore: 0,
-    bets: [
-      { id: "bet-001", event: "Real Madrid vs Barcelona", stake: 100, status: "reserved", time: "2 min ago" },
-      { id: "bet-010", event: "Atletico vs Sevilla", stake: 50, status: "won", time: "1d ago" },
-    ],
-    signals: [],
-  },
-  "player-002": {
-    id: "player-002",
-    name: "Maria Lopez",
-    balance: 12000,
-    riskLevel: "LOW",
-    riskScore: 5,
-    bets: [
-      { id: "bet-002", event: "Man City vs Liverpool", stake: 250, status: "won", time: "15 min ago" },
-      { id: "bet-011", event: "Chelsea vs Arsenal", stake: 100, status: "lost", time: "3h ago" },
-    ],
-    signals: [],
-  },
-  "player-003": {
-    id: "player-003",
-    name: "Juan Perez",
-    balance: 800,
-    riskLevel: "MEDIUM",
-    riskScore: 25,
-    bets: [
-      { id: "bet-003", event: "Bayern vs PSG", stake: 50, status: "reserved", time: "30 min ago" },
-      { id: "bet-012", event: "Dortmund vs Leipzig", stake: 75, status: "won", time: "5h ago" },
-    ],
-    signals: [
-      { signal: "VELOCITY", severity: "warning", time: "20 min ago", details: "8 bets in last hour (limit: 15)" },
-    ],
-  },
-  "player-004": {
-    id: "player-004",
-    name: "Ana Garcia",
-    balance: 25000,
-    riskLevel: "HIGH",
-    riskScore: 55,
-    bets: [
-      { id: "bet-004", event: "Boca vs River", stake: 500, status: "lost", time: "1h ago" },
-      { id: "bet-013", event: "Racing vs Independiente", stake: 300, status: "won", time: "6h ago" },
-    ],
-    signals: [
-      { signal: "MAX_STAKE", severity: "critical", time: "5 min ago", details: "Stake $500 exceeds HIGH limit $200" },
-      { signal: "MAX_PAYOUT", severity: "warning", time: "2h ago", details: "Potential payout $1,500 near limit" },
-    ],
-  },
-  "player-005": {
-    id: "player-005",
-    name: "Diego Torres",
-    balance: 100,
-    riskLevel: "BLOCKED",
-    riskScore: 90,
-    bets: [
-      { id: "bet-005", event: "Inter Miami vs LA Galaxy", stake: 25, status: "cancelled", time: "2h ago" },
-    ],
-    signals: [
-      { signal: "TOTAL_EXPOSURE", severity: "critical", time: "1h ago", details: "Player is BLOCKED" },
-      { signal: "MAX_STAKE", severity: "critical", time: "2h ago", details: "Multiple violations detected" },
-    ],
-  },
-};
+import { usePlayer } from "../../../hooks/use-players";
 
 const statusVariant: Record<string, "info" | "success" | "danger" | "neutral"> = {
   reserved: "info",
@@ -98,6 +20,7 @@ const statusVariant: Record<string, "info" | "success" | "danger" | "neutral"> =
   won: "success",
   lost: "danger",
   cancelled: "neutral",
+  rejected: "danger",
 };
 
 const severityVariant: Record<string, "info" | "warning" | "danger"> = {
@@ -106,15 +29,33 @@ const severityVariant: Record<string, "info" | "warning" | "danger"> = {
   critical: "danger",
 };
 
-export default async function PlayerDetailPage({
+function timeAgo(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
+}
+
+export default function PlayerDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
-  const player = playersMap[id];
+  const { id } = use(params);
+  const { data: player, isLoading, isError } = usePlayer(id);
 
-  if (!player) {
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-16">
+        <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-primary)]" />
+      </div>
+    );
+  }
+
+  if (isError || !player) {
     return (
       <div className="space-y-4">
         <Link href="/players" className="text-[var(--accent-primary)] hover:underline text-sm flex items-center gap-1">
@@ -134,9 +75,10 @@ export default async function PlayerDetailPage({
         ? "var(--status-warning)"
         : "var(--status-success)";
 
+  const balance = parseFloat(player.balance);
+
   return (
     <div className="space-y-8">
-      {/* Back link */}
       <Link
         href="/players"
         className="text-[var(--accent-primary)] hover:underline text-sm flex items-center gap-1"
@@ -148,11 +90,10 @@ export default async function PlayerDetailPage({
       <div className="flex items-start justify-between">
         <div className="space-y-2">
           <h1 className="text-2xl font-bold text-[var(--text-primary)]">{player.name}</h1>
-          <p className="text-sm text-[var(--text-muted)] font-mono">{player.id}</p>
+          <p className="text-sm text-[var(--text-muted)] font-mono">{player.externalId}</p>
           <RiskBadge level={player.riskLevel} />
         </div>
 
-        {/* Risk Score Meter */}
         <Card className="w-48 text-center">
           <p className="text-xs text-[var(--text-muted)] uppercase tracking-wide mb-2">Risk Score</p>
           <div className="relative w-20 h-20 mx-auto">
@@ -190,14 +131,13 @@ export default async function PlayerDetailPage({
         <div>
           <p className="text-xs text-[var(--text-muted)] uppercase tracking-wide">Balance</p>
           <p className="text-2xl font-bold text-[var(--text-primary)]">
-            ${player.balance.toLocaleString()}
+            ${balance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
           </p>
         </div>
       </Card>
 
       {/* Two-column: Bets and Signals */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        {/* Recent Bets */}
         <Card className="p-0 overflow-hidden">
           <div className="px-4 py-3 border-b border-[var(--border-default)]">
             <h2 className="text-sm font-semibold text-[var(--text-primary)]">Recent Bets</h2>
@@ -208,7 +148,7 @@ export default async function PlayerDetailPage({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Event</TableHead>
+                  <TableHead>Reserve ID</TableHead>
                   <TableHead>Stake</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Time</TableHead>
@@ -216,15 +156,13 @@ export default async function PlayerDetailPage({
               </TableHeader>
               <TableBody>
                 {player.bets.map((bet) => (
-                  <TableRow key={bet.id}>
-                    <TableCell className="font-medium text-[var(--text-primary)]">
-                      {bet.event}
-                    </TableCell>
-                    <TableCell>${bet.stake.toLocaleString()}</TableCell>
+                  <TableRow key={bet.reserveId}>
+                    <TableCell className="font-mono text-xs">{bet.reserveId}</TableCell>
+                    <TableCell>${parseFloat(bet.stake).toFixed(2)}</TableCell>
                     <TableCell>
-                      <Badge variant={statusVariant[bet.status]}>{bet.status}</Badge>
+                      <Badge variant={statusVariant[bet.status] ?? "neutral"}>{bet.status}</Badge>
                     </TableCell>
-                    <TableCell>{bet.time}</TableCell>
+                    <TableCell>{bet.createdAt ? timeAgo(bet.createdAt) : "-"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -232,7 +170,6 @@ export default async function PlayerDetailPage({
           )}
         </Card>
 
-        {/* Risk Signals */}
         <Card className="p-0 overflow-hidden">
           <div className="px-4 py-3 border-b border-[var(--border-default)]">
             <h2 className="text-sm font-semibold text-[var(--text-primary)]">Risk Signals</h2>
@@ -255,15 +192,21 @@ export default async function PlayerDetailPage({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium text-[var(--text-primary)]">
-                        {signal.signal}
+                        {signal.signalCode}
                       </span>
-                      <Badge variant={severityVariant[signal.severity]}>
+                      <Badge variant={severityVariant[signal.severity] ?? "info"}>
                         {signal.severity}
                       </Badge>
                     </div>
-                    <p className="text-xs text-[var(--text-muted)] mt-0.5">{signal.details}</p>
+                    {signal.details && (
+                      <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                        {JSON.stringify(signal.details)}
+                      </p>
+                    )}
                   </div>
-                  <span className="text-xs text-[var(--text-muted)] whitespace-nowrap">{signal.time}</span>
+                  <span className="text-xs text-[var(--text-muted)] whitespace-nowrap">
+                    {signal.createdAt ? timeAgo(signal.createdAt) : "-"}
+                  </span>
                 </div>
               ))}
             </div>

@@ -11,6 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fastify/cors": "^11.4.3",
     "@gannar/db": "workspace:*",
     "@gannar/risk-engine": "workspace:*",
     "@gannar/types": "workspace:*",

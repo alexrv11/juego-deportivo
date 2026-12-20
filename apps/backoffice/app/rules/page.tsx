@@ -1,4 +1,6 @@
-import { Shield } from "lucide-react";
+"use client";
+
+import { Shield, Loader2 } from "lucide-react";
 import { Card, Badge, RiskBadge } from "@gannar/ui";
 import {
   Table,
@@ -8,65 +10,42 @@ import {
   TableHead,
   TableCell,
 } from "@gannar/ui";
-import type { RiskLevel } from "@gannar/types";
-
-interface RiskRule {
-  id: number;
-  code: string;
-  name: string;
-  riskLevel: RiskLevel;
-  value: number;
-  active: boolean;
-}
-
-const rules: RiskRule[] = [
-  // MAX_STAKE
-  { id: 1, code: "MAX_STAKE", name: "Maximum Stake Amount", riskLevel: "LOW", value: 500, active: true },
-  { id: 2, code: "MAX_STAKE", name: "Maximum Stake Amount", riskLevel: "MEDIUM", value: 200, active: true },
-  { id: 3, code: "MAX_STAKE", name: "Maximum Stake Amount", riskLevel: "HIGH", value: 100, active: true },
-  { id: 4, code: "MAX_STAKE", name: "Maximum Stake Amount", riskLevel: "BLOCKED", value: 0, active: true },
-  // MAX_PAYOUT
-  { id: 5, code: "MAX_PAYOUT", name: "Maximum Payout", riskLevel: "LOW", value: 10000, active: true },
-  { id: 6, code: "MAX_PAYOUT", name: "Maximum Payout", riskLevel: "MEDIUM", value: 5000, active: true },
-  { id: 7, code: "MAX_PAYOUT", name: "Maximum Payout", riskLevel: "HIGH", value: 2000, active: true },
-  { id: 8, code: "MAX_PAYOUT", name: "Maximum Payout", riskLevel: "BLOCKED", value: 0, active: true },
-  // VELOCITY
-  { id: 9, code: "VELOCITY", name: "Bets per Hour", riskLevel: "LOW", value: 30, active: true },
-  { id: 10, code: "VELOCITY", name: "Bets per Hour", riskLevel: "MEDIUM", value: 15, active: true },
-  { id: 11, code: "VELOCITY", name: "Bets per Hour", riskLevel: "HIGH", value: 5, active: true },
-  { id: 12, code: "VELOCITY", name: "Bets per Hour", riskLevel: "BLOCKED", value: 0, active: true },
-  // TOTAL_EXPOSURE
-  { id: 13, code: "TOTAL_EXPOSURE", name: "Total Open Exposure", riskLevel: "LOW", value: 50000, active: true },
-  { id: 14, code: "TOTAL_EXPOSURE", name: "Total Open Exposure", riskLevel: "MEDIUM", value: 20000, active: true },
-  { id: 15, code: "TOTAL_EXPOSURE", name: "Total Open Exposure", riskLevel: "HIGH", value: 5000, active: true },
-  { id: 16, code: "TOTAL_EXPOSURE", name: "Total Open Exposure", riskLevel: "BLOCKED", value: 0, active: true },
-  // EVENT_EXPOSURE
-  { id: 17, code: "EVENT_EXPOSURE", name: "Single Event Exposure", riskLevel: "LOW", value: 5000, active: true },
-  { id: 18, code: "EVENT_EXPOSURE", name: "Single Event Exposure", riskLevel: "MEDIUM", value: 2000, active: true },
-  { id: 19, code: "EVENT_EXPOSURE", name: "Single Event Exposure", riskLevel: "HIGH", value: 500, active: true },
-  { id: 20, code: "EVENT_EXPOSURE", name: "Single Event Exposure", riskLevel: "BLOCKED", value: 0, active: true },
-];
-
-// Group rules by code
-const groupedRules = rules.reduce<Record<string, RiskRule[]>>((acc, rule) => {
-  const group = acc[rule.code] ?? [];
-  group.push(rule);
-  acc[rule.code] = group;
-  return acc;
-}, {});
+import { useRules, type RiskRule } from "../../hooks/use-rules";
 
 const codeDescriptions: Record<string, string> = {
   MAX_STAKE: "Maximum amount a player can wager on a single bet",
   MAX_PAYOUT: "Maximum potential payout allowed for a single bet",
-  VELOCITY: "Maximum number of bets allowed per hour",
-  TOTAL_EXPOSURE: "Maximum total open (unsettled) bet exposure",
-  EVENT_EXPOSURE: "Maximum exposure on a single event",
+  MAX_BETS_PER_MINUTE: "Maximum number of bets allowed per minute",
+  MAX_TOTAL_EXPOSURE: "Maximum total open (unsettled) bet exposure",
+  MAX_EXPOSURE_PER_EVENT: "Maximum exposure on a single event",
+  MAX_LIVE_STAKE: "Maximum stake on live (in-play) bets",
+  STAKE_ESCALATION: "Stake escalation multiplier trigger",
+  WIN_RATE_ANOMALY: "Win rate percentage anomaly threshold",
 };
 
+const isMonetary = (code: string) =>
+  !["MAX_BETS_PER_MINUTE", "STAKE_ESCALATION", "WIN_RATE_ANOMALY"].includes(code);
+
 export default function RulesPage() {
+  const { data: rules = [], isLoading } = useRules();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-16">
+        <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-primary)]" />
+      </div>
+    );
+  }
+
+  const groupedRules = rules.reduce<Record<string, RiskRule[]>>((acc, rule) => {
+    const group = acc[rule.code] ?? [];
+    group.push(rule);
+    acc[rule.code] = group;
+    return acc;
+  }, {});
+
   return (
     <div className="space-y-8">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
@@ -82,16 +61,14 @@ export default function RulesPage() {
         </span>
       </div>
 
-      {/* Grouped Rules */}
       <div className="space-y-6">
         {Object.entries(groupedRules).map(([code, codeRules]) => (
           <Card key={code} className="p-0 overflow-hidden">
-            {/* Group Header */}
             <div className="px-4 py-3 border-b border-[var(--border-default)] flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-semibold text-[var(--text-primary)]">{code}</h2>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                  {codeDescriptions[code]}
+                  {codeDescriptions[code] ?? codeRules[0]?.description ?? ""}
                 </p>
               </div>
               <Badge variant="info">{codeRules.length} levels</Badge>
@@ -117,23 +94,23 @@ export default function RulesPage() {
                     </TableCell>
                     <TableCell>
                       <span className="font-mono text-sm">
-                        {code === "VELOCITY"
-                          ? `${rule.value.toLocaleString()} / hr`
-                          : `$${rule.value.toLocaleString()}`}
+                        {isMonetary(code)
+                          ? `$${parseFloat(rule.value).toLocaleString()}`
+                          : parseFloat(rule.value).toLocaleString()}
                       </span>
                     </TableCell>
                     <TableCell>
                       <div
                         className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                          rule.active ? "text-[var(--status-success)]" : "text-[var(--text-muted)]"
+                          rule.isActive ? "text-[var(--status-success)]" : "text-[var(--text-muted)]"
                         }`}
                       >
                         <span
                           className={`w-2 h-2 rounded-full ${
-                            rule.active ? "bg-[var(--status-success)]" : "bg-[var(--text-muted)]"
+                            rule.isActive ? "bg-[var(--status-success)]" : "bg-[var(--text-muted)]"
                           }`}
                         />
-                        {rule.active ? "Active" : "Inactive"}
+                        {rule.isActive ? "Active" : "Inactive"}
                       </div>
                     </TableCell>
                   </TableRow>

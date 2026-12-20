@@ -1,6 +1,7 @@
-import { Users, Receipt, DollarSign, AlertTriangle } from "lucide-react";
-import { Card } from "@gannar/ui";
-import { Badge } from "@gannar/ui";
+"use client";
+
+import { Users, Receipt, DollarSign, AlertTriangle, Loader2 } from "lucide-react";
+import { Card, Badge } from "@gannar/ui";
 import {
   Table,
   TableHeader,
@@ -9,27 +10,9 @@ import {
   TableHead,
   TableCell,
 } from "@gannar/ui";
-
-const kpis = [
-  { label: "Total Players", value: "5", icon: Users, change: "+2 this week", variant: "info" as const },
-  { label: "Active Bets", value: "12", icon: Receipt, change: "+5 today", variant: "info" as const },
-  { label: "Total Volume", value: "$45,230", icon: DollarSign, change: "+12.5%", variant: "success" as const },
-  { label: "Risk Alerts", value: "3", icon: AlertTriangle, change: "2 critical", variant: "danger" as const },
-];
-
-const recentBets = [
-  { id: "bet-001", player: "Carlos Mendez", event: "Real Madrid vs Barcelona", stake: 100, status: "reserved", time: "2 min ago" },
-  { id: "bet-002", player: "Maria Lopez", event: "Man City vs Liverpool", stake: 250, status: "won", time: "15 min ago" },
-  { id: "bet-003", player: "Juan Perez", event: "Bayern vs PSG", stake: 50, status: "reserved", time: "30 min ago" },
-  { id: "bet-004", player: "Ana Garcia", event: "Boca vs River", stake: 500, status: "lost", time: "1h ago" },
-  { id: "bet-005", player: "Diego Torres", event: "Inter Miami vs LA Galaxy", stake: 25, status: "cancelled", time: "2h ago" },
-];
-
-const alerts = [
-  { player: "Ana Garcia", signal: "MAX_STAKE", severity: "critical" as const, time: "5 min ago", details: "Stake $500 exceeds HIGH limit $200" },
-  { player: "Juan Perez", signal: "VELOCITY", severity: "warning" as const, time: "20 min ago", details: "8 bets in last hour (limit: 15)" },
-  { player: "Diego Torres", signal: "TOTAL_EXPOSURE", severity: "critical" as const, time: "1h ago", details: "Player is BLOCKED" },
-];
+import { useDashboard } from "../hooks/use-dashboard";
+import { useBets } from "../hooks/use-bets";
+import { useSignals } from "../hooks/use-signals";
 
 const statusVariant: Record<string, "info" | "success" | "danger" | "neutral"> = {
   reserved: "info",
@@ -37,6 +20,7 @@ const statusVariant: Record<string, "info" | "success" | "danger" | "neutral"> =
   won: "success",
   lost: "danger",
   cancelled: "neutral",
+  rejected: "danger",
 };
 
 const severityVariant: Record<string, "info" | "warning" | "danger"> = {
@@ -45,10 +29,41 @@ const severityVariant: Record<string, "info" | "warning" | "danger"> = {
   critical: "danger",
 };
 
+function timeAgo(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
+}
+
 export default function DashboardPage() {
+  const { data: dashboard, isLoading: dashLoading } = useDashboard();
+  const { data: allBets = [] } = useBets();
+  const { data: allSignals = [] } = useSignals();
+
+  const recentBets = allBets.slice(0, 5);
+  const recentSignals = allSignals.slice(0, 5);
+
+  if (dashLoading) {
+    return (
+      <div className="flex items-center justify-center py-16">
+        <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-primary)]" />
+      </div>
+    );
+  }
+
+  const kpis = [
+    { label: "Total Players", value: String(dashboard?.totalPlayers ?? 0), icon: Users, change: `${dashboard?.activeBets ?? 0} active bets`, variant: "info" as const },
+    { label: "Active Bets", value: String(dashboard?.activeBets ?? 0), icon: Receipt, change: `${dashboard?.totalBets ?? 0} total`, variant: "info" as const },
+    { label: "Total Volume", value: `$${parseFloat(dashboard?.totalVolume ?? "0").toLocaleString("en-US", { minimumFractionDigits: 2 })}`, icon: DollarSign, change: "", variant: "success" as const },
+    { label: "Risk Alerts", value: String(dashboard?.totalAlerts ?? 0), icon: AlertTriangle, change: `${dashboard?.criticalAlerts ?? 0} critical`, variant: "danger" as const },
+  ];
+
   return (
     <div className="space-y-8">
-      {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-[var(--text-primary)]">Dashboard</h1>
         <p className="text-sm text-[var(--text-muted)] mt-1">Risk management overview</p>
@@ -63,7 +78,7 @@ export default function DashboardPage() {
               <div className="space-y-2">
                 <p className="text-sm text-[var(--text-muted)]">{kpi.label}</p>
                 <p className="text-3xl font-bold text-[var(--text-primary)]">{kpi.value}</p>
-                <Badge variant={kpi.variant}>{kpi.change}</Badge>
+                {kpi.change && <Badge variant={kpi.variant}>{kpi.change}</Badge>}
               </div>
               <div className="p-2.5 rounded-[var(--radius-md)] bg-[var(--background-primary)]">
                 <Icon className="w-5 h-5 text-[var(--text-muted)]" />
@@ -84,7 +99,6 @@ export default function DashboardPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Player</TableHead>
-                <TableHead>Event</TableHead>
                 <TableHead>Stake</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Time</TableHead>
@@ -92,18 +106,24 @@ export default function DashboardPage() {
             </TableHeader>
             <TableBody>
               {recentBets.map((bet) => (
-                <TableRow key={bet.id}>
+                <TableRow key={bet.reserveId}>
                   <TableCell className="font-medium text-[var(--text-primary)]">
-                    {bet.player}
+                    {bet.playerName ?? "Unknown"}
                   </TableCell>
-                  <TableCell>{bet.event}</TableCell>
-                  <TableCell>${bet.stake.toLocaleString()}</TableCell>
+                  <TableCell>${parseFloat(bet.stake).toLocaleString()}</TableCell>
                   <TableCell>
-                    <Badge variant={statusVariant[bet.status]}>{bet.status}</Badge>
+                    <Badge variant={statusVariant[bet.status] ?? "neutral"}>{bet.status}</Badge>
                   </TableCell>
-                  <TableCell>{bet.time}</TableCell>
+                  <TableCell>{bet.createdAt ? timeAgo(bet.createdAt) : "-"}</TableCell>
                 </TableRow>
               ))}
+              {recentBets.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center text-[var(--text-muted)] py-6">
+                    No bets yet
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </Card>
@@ -114,12 +134,12 @@ export default function DashboardPage() {
             <h2 className="text-sm font-semibold text-[var(--text-primary)]">Risk Alerts</h2>
           </div>
           <div className="divide-y divide-[var(--border-default)]">
-            {alerts.map((alert, i) => (
-              <div key={i} className="px-4 py-3 flex items-start gap-3 hover:bg-[var(--background-card-hover)] transition-colors">
+            {recentSignals.map((signal) => (
+              <div key={signal.id} className="px-4 py-3 flex items-start gap-3 hover:bg-[var(--background-card-hover)] transition-colors">
                 <div className="mt-0.5">
                   <AlertTriangle
                     className={`w-4 h-4 ${
-                      alert.severity === "critical"
+                      signal.severity === "critical"
                         ? "text-[var(--status-danger)]"
                         : "text-[var(--status-warning)]"
                     }`}
@@ -128,21 +148,27 @@ export default function DashboardPage() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium text-[var(--text-primary)]">
-                      {alert.player}
+                      {signal.playerName ?? "Unknown"}
                     </span>
-                    <Badge variant={severityVariant[alert.severity]}>
-                      {alert.severity}
+                    <Badge variant={severityVariant[signal.severity] ?? "info"}>
+                      {signal.severity}
                     </Badge>
                   </div>
                   <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                    {alert.signal} — {alert.details}
+                    {signal.signalCode}
+                    {signal.details ? ` — ${JSON.stringify(signal.details)}` : ""}
                   </p>
                 </div>
                 <span className="text-xs text-[var(--text-muted)] whitespace-nowrap">
-                  {alert.time}
+                  {signal.createdAt ? timeAgo(signal.createdAt) : "-"}
                 </span>
               </div>
             ))}
+            {recentSignals.length === 0 && (
+              <div className="px-4 py-6 text-center text-[var(--text-muted)]">
+                No alerts yet
+              </div>
+            )}
           </div>
         </Card>
       </div>

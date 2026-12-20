@@ -29,7 +29,7 @@ interface LogEntry {
   reserveId: string;
   success: boolean;
   elapsed: number;
-  response: { status: string } | { error: string };
+  response: Record<string, unknown>;
 }
 
 interface ResultsSummary {
@@ -51,6 +51,8 @@ const PLAYERS = [
   "player-004",
   "player-005",
 ];
+
+const EVENTS = ["evt-001", "evt-002", "evt-003", "evt-004", "evt-005"];
 
 const OP_TYPES: { value: OperationType; label: string }[] = [
   { value: "full-flow", label: "Full Flow" },
@@ -82,35 +84,98 @@ function getStepsForOp(opType: OperationType): LogEntry["type"][] {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Simulation engine (mock)                                                  */
+/*  Real gateway calls                                                        */
 /* -------------------------------------------------------------------------- */
 
-async function simulateStep(
-  index: number,
+async function callGateway(
+  gatewayUrl: string,
+  source: string,
   step: LogEntry["type"],
   playerId: string,
   reserveId: string,
 ): Promise<LogEntry> {
   const startTime = Date.now();
+  const eventId = EVENTS[Math.floor(Math.random() * EVENTS.length)]!;
+  const stake = (10 + Math.random() * 200).toFixed(2);
+  const odds = (1.5 + Math.random() * 3).toFixed(2);
+  const potentialPayout = (parseFloat(stake) * parseFloat(odds)).toFixed(2);
 
-  // Simulate network delay
-  await new Promise((r) => setTimeout(r, 200 + Math.random() * 300));
+  let path: string;
+  let body: Record<string, unknown>;
 
-  const success = Math.random() > 0.1; // 90% success rate
-  const elapsed = Date.now() - startTime;
+  switch (step) {
+    case "reserve":
+      path = "/api/reserve";
+      body = {
+        source,
+        reserveId,
+        playerId,
+        currency: "USD",
+        stake,
+        potentialPayout,
+        selections: [
+          {
+            eventId,
+            market: "Match Winner",
+            odds,
+            isLive: false,
+          },
+        ],
+      };
+      break;
+    case "debit":
+      path = "/api/debit";
+      body = { source, reserveId, playerId };
+      break;
+    case "settle":
+      path = "/api/settle";
+      body = {
+        source,
+        reserveId,
+        playerId,
+        result: Math.random() > 0.5 ? "won" : "lost",
+        payout: potentialPayout,
+      };
+      break;
+    case "cancel":
+      path = "/api/cancel";
+      body = { source, reserveId, playerId };
+      break;
+  }
 
-  return {
-    id: `${reserveId}-${step}`,
-    timestamp: new Date().toISOString(),
-    type: step,
-    playerId,
-    reserveId,
-    success,
-    elapsed,
-    response: success
-      ? { status: "accepted" }
-      : { error: "Rejected by risk engine" },
-  };
+  try {
+    const res = await fetch(`${gatewayUrl}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    const elapsed = Date.now() - startTime;
+
+    return {
+      id: `${reserveId}-${step}`,
+      timestamp: new Date().toISOString(),
+      type: step,
+      playerId,
+      reserveId,
+      success: res.ok,
+      elapsed,
+      response: res.ok ? data : { error: data.error ?? `HTTP ${res.status}` },
+    };
+  } catch (err) {
+    const elapsed = Date.now() - startTime;
+    return {
+      id: `${reserveId}-${step}`,
+      timestamp: new Date().toISOString(),
+      type: step,
+      playerId,
+      reserveId,
+      success: false,
+      elapsed,
+      response: { error: err instanceof Error ? err.message : "Network error" },
+    };
+  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -165,7 +230,13 @@ export default function SimulatorPage() {
         for (const step of steps) {
           if (abortRef.current) break;
 
-          const entry = await simulateStep(i, step, selectedPlayer, reserveId);
+          const entry = await callGateway(
+            gatewayUrl,
+            sourceName,
+            step,
+            selectedPlayer,
+            reserveId,
+          );
           allLogs.push(entry);
           setLogs((prev) => [...prev, entry]);
           completedSteps++;
@@ -204,7 +275,7 @@ export default function SimulatorPage() {
     } catch {
       setStatus("error");
     }
-  }, [opType, numOps, selectedPlayer, delayMs]);
+  }, [gatewayUrl, sourceName, opType, numOps, selectedPlayer, delayMs]);
 
   const stopSimulation = useCallback(() => {
     abortRef.current = true;

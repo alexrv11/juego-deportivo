@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Trophy, Wallet } from "lucide-react";
 import { EventsGrid } from "../components/events-grid";
+import { BalanceDisplay } from "../components/balance-display";
 
 export default function HomePage() {
   return (
@@ -35,9 +36,7 @@ export default function HomePage() {
               className="flex items-center gap-2 bg-[var(--background-primary)] border border-[var(--border-default)] rounded-[var(--radius-md)] px-3 py-1.5 hover:border-[var(--border-hover)] transition-colors"
             >
               <Wallet className="h-4 w-4 text-[var(--accent-primary)]" />
-              <span className="text-sm font-semibold text-[var(--text-primary)]">
-                $5,000.00
-              </span>
+              <BalanceDisplay />
             </Link>
           </div>
         </div>
