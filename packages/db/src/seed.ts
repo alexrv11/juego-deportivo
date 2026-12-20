@@ -59,15 +59,15 @@ async function seed() {
     // Markets for each event
     await client.query(`
       INSERT INTO markets (id, event_id, name, status) VALUES
-        ('m1m2m3m4-0001-4000-8000-000000000001', 'e1e2e3e4-0001-4000-8000-000000000001', 'Match Winner', 'open'),
-        ('m1m2m3m4-0002-4000-8000-000000000002', 'e1e2e3e4-0001-4000-8000-000000000001', 'Over/Under 2.5', 'open'),
-        ('m1m2m3m4-0003-4000-8000-000000000003', 'e1e2e3e4-0001-4000-8000-000000000001', 'Both Teams Score', 'open'),
-        ('m1m2m3m4-0004-4000-8000-000000000004', 'e1e2e3e4-0002-4000-8000-000000000002', 'Match Winner', 'open'),
-        ('m1m2m3m4-0005-4000-8000-000000000005', 'e1e2e3e4-0002-4000-8000-000000000002', 'Over/Under 2.5', 'open'),
-        ('m1m2m3m4-0006-4000-8000-000000000006', 'e1e2e3e4-0003-4000-8000-000000000003', 'Match Winner', 'open'),
-        ('m1m2m3m4-0007-4000-8000-000000000007', 'e1e2e3e4-0004-4000-8000-000000000004', 'Match Winner', 'open'),
-        ('m1m2m3m4-0008-4000-8000-000000000008', 'e1e2e3e4-0005-4000-8000-000000000005', 'Match Winner', 'open'),
-        ('m1m2m3m4-0009-4000-8000-000000000009', 'e1e2e3e4-0005-4000-8000-000000000005', 'Over/Under 2.5', 'open')
+        ('a1a2a3a4-0001-4000-8000-000000000001', 'e1e2e3e4-0001-4000-8000-000000000001', 'Match Winner', 'open'),
+        ('a1a2a3a4-0002-4000-8000-000000000002', 'e1e2e3e4-0001-4000-8000-000000000001', 'Over/Under 2.5', 'open'),
+        ('a1a2a3a4-0003-4000-8000-000000000003', 'e1e2e3e4-0001-4000-8000-000000000001', 'Both Teams Score', 'open'),
+        ('a1a2a3a4-0004-4000-8000-000000000004', 'e1e2e3e4-0002-4000-8000-000000000002', 'Match Winner', 'open'),
+        ('a1a2a3a4-0005-4000-8000-000000000005', 'e1e2e3e4-0002-4000-8000-000000000002', 'Over/Under 2.5', 'open'),
+        ('a1a2a3a4-0006-4000-8000-000000000006', 'e1e2e3e4-0003-4000-8000-000000000003', 'Match Winner', 'open'),
+        ('a1a2a3a4-0007-4000-8000-000000000007', 'e1e2e3e4-0004-4000-8000-000000000004', 'Match Winner', 'open'),
+        ('a1a2a3a4-0008-4000-8000-000000000008', 'e1e2e3e4-0005-4000-8000-000000000005', 'Match Winner', 'open'),
+        ('a1a2a3a4-0009-4000-8000-000000000009', 'e1e2e3e4-0005-4000-8000-000000000005', 'Over/Under 2.5', 'open')
       ON CONFLICT DO NOTHING
     `);
 
@@ -75,37 +75,37 @@ async function seed() {
     await client.query(`
       INSERT INTO selections (id, market_id, name, odds, is_live, result) VALUES
         -- Real Madrid vs Barcelona: Match Winner
-        ('s1000001-0001-4000-8000-000000000001', 'm1m2m3m4-0001-4000-8000-000000000001', 'Real Madrid', 2.10, false, null),
-        ('s1000001-0002-4000-8000-000000000002', 'm1m2m3m4-0001-4000-8000-000000000001', 'Draw', 3.40, false, null),
-        ('s1000001-0003-4000-8000-000000000003', 'm1m2m3m4-0001-4000-8000-000000000001', 'Barcelona', 3.20, false, null),
+        ('b1000001-0001-4000-8000-000000000001', 'a1a2a3a4-0001-4000-8000-000000000001', 'Real Madrid', 2.10, false, null),
+        ('b1000001-0002-4000-8000-000000000002', 'a1a2a3a4-0001-4000-8000-000000000001', 'Draw', 3.40, false, null),
+        ('b1000001-0003-4000-8000-000000000003', 'a1a2a3a4-0001-4000-8000-000000000001', 'Barcelona', 3.20, false, null),
         -- Real Madrid vs Barcelona: Over/Under 2.5
-        ('s1000001-0004-4000-8000-000000000004', 'm1m2m3m4-0002-4000-8000-000000000002', 'Over 2.5', 1.85, false, null),
-        ('s1000001-0005-4000-8000-000000000005', 'm1m2m3m4-0002-4000-8000-000000000002', 'Under 2.5', 1.95, false, null),
+        ('b1000001-0004-4000-8000-000000000004', 'a1a2a3a4-0002-4000-8000-000000000002', 'Over 2.5', 1.85, false, null),
+        ('b1000001-0005-4000-8000-000000000005', 'a1a2a3a4-0002-4000-8000-000000000002', 'Under 2.5', 1.95, false, null),
         -- Real Madrid vs Barcelona: Both Teams Score
-        ('s1000001-0006-4000-8000-000000000006', 'm1m2m3m4-0003-4000-8000-000000000003', 'Yes', 1.75, false, null),
-        ('s1000001-0007-4000-8000-000000000007', 'm1m2m3m4-0003-4000-8000-000000000003', 'No', 2.05, false, null),
+        ('b1000001-0006-4000-8000-000000000006', 'a1a2a3a4-0003-4000-8000-000000000003', 'Yes', 1.75, false, null),
+        ('b1000001-0007-4000-8000-000000000007', 'a1a2a3a4-0003-4000-8000-000000000003', 'No', 2.05, false, null),
         -- Man City vs Liverpool: Match Winner (live)
-        ('s1000001-0008-4000-8000-000000000008', 'm1m2m3m4-0004-4000-8000-000000000004', 'Manchester City', 1.90, true, null),
-        ('s1000001-0009-4000-8000-000000000009', 'm1m2m3m4-0004-4000-8000-000000000004', 'Draw', 3.60, true, null),
-        ('s1000001-0010-4000-8000-000000000010', 'm1m2m3m4-0004-4000-8000-000000000004', 'Liverpool', 4.00, true, null),
+        ('b1000001-0008-4000-8000-000000000008', 'a1a2a3a4-0004-4000-8000-000000000004', 'Manchester City', 1.90, true, null),
+        ('b1000001-0009-4000-8000-000000000009', 'a1a2a3a4-0004-4000-8000-000000000004', 'Draw', 3.60, true, null),
+        ('b1000001-0010-4000-8000-000000000010', 'a1a2a3a4-0004-4000-8000-000000000004', 'Liverpool', 4.00, true, null),
         -- Man City vs Liverpool: Over/Under 2.5 (live)
-        ('s1000001-0011-4000-8000-000000000011', 'm1m2m3m4-0005-4000-8000-000000000005', 'Over 2.5', 1.60, true, null),
-        ('s1000001-0012-4000-8000-000000000012', 'm1m2m3m4-0005-4000-8000-000000000005', 'Under 2.5', 2.30, true, null),
+        ('b1000001-0011-4000-8000-000000000011', 'a1a2a3a4-0005-4000-8000-000000000005', 'Over 2.5', 1.60, true, null),
+        ('b1000001-0012-4000-8000-000000000012', 'a1a2a3a4-0005-4000-8000-000000000005', 'Under 2.5', 2.30, true, null),
         -- Bayern vs PSG: Match Winner
-        ('s1000001-0013-4000-8000-000000000013', 'm1m2m3m4-0006-4000-8000-000000000006', 'Bayern Munich', 1.80, false, null),
-        ('s1000001-0014-4000-8000-000000000014', 'm1m2m3m4-0006-4000-8000-000000000006', 'Draw', 3.80, false, null),
-        ('s1000001-0015-4000-8000-000000000015', 'm1m2m3m4-0006-4000-8000-000000000006', 'PSG', 4.20, false, null),
+        ('b1000001-0013-4000-8000-000000000013', 'a1a2a3a4-0006-4000-8000-000000000006', 'Bayern Munich', 1.80, false, null),
+        ('b1000001-0014-4000-8000-000000000014', 'a1a2a3a4-0006-4000-8000-000000000006', 'Draw', 3.80, false, null),
+        ('b1000001-0015-4000-8000-000000000015', 'a1a2a3a4-0006-4000-8000-000000000006', 'PSG', 4.20, false, null),
         -- Boca vs River: Match Winner
-        ('s1000001-0016-4000-8000-000000000016', 'm1m2m3m4-0007-4000-8000-000000000007', 'Boca Juniors', 2.50, false, null),
-        ('s1000001-0017-4000-8000-000000000017', 'm1m2m3m4-0007-4000-8000-000000000007', 'Draw', 3.10, false, null),
-        ('s1000001-0018-4000-8000-000000000018', 'm1m2m3m4-0007-4000-8000-000000000007', 'River Plate', 2.80, false, null),
+        ('b1000001-0016-4000-8000-000000000016', 'a1a2a3a4-0007-4000-8000-000000000007', 'Boca Juniors', 2.50, false, null),
+        ('b1000001-0017-4000-8000-000000000017', 'a1a2a3a4-0007-4000-8000-000000000007', 'Draw', 3.10, false, null),
+        ('b1000001-0018-4000-8000-000000000018', 'a1a2a3a4-0007-4000-8000-000000000007', 'River Plate', 2.80, false, null),
         -- Inter Miami vs LA Galaxy: Match Winner (live)
-        ('s1000001-0019-4000-8000-000000000019', 'm1m2m3m4-0008-4000-8000-000000000008', 'Inter Miami', 1.70, true, null),
-        ('s1000001-0020-4000-8000-000000000020', 'm1m2m3m4-0008-4000-8000-000000000008', 'Draw', 3.90, true, null),
-        ('s1000001-0021-4000-8000-000000000021', 'm1m2m3m4-0008-4000-8000-000000000008', 'LA Galaxy', 4.50, true, null),
+        ('b1000001-0019-4000-8000-000000000019', 'a1a2a3a4-0008-4000-8000-000000000008', 'Inter Miami', 1.70, true, null),
+        ('b1000001-0020-4000-8000-000000000020', 'a1a2a3a4-0008-4000-8000-000000000008', 'Draw', 3.90, true, null),
+        ('b1000001-0021-4000-8000-000000000021', 'a1a2a3a4-0008-4000-8000-000000000008', 'LA Galaxy', 4.50, true, null),
         -- Inter Miami vs LA Galaxy: Over/Under 2.5 (live)
-        ('s1000001-0022-4000-8000-000000000022', 'm1m2m3m4-0009-4000-8000-000000000009', 'Over 2.5', 1.55, true, null),
-        ('s1000001-0023-4000-8000-000000000023', 'm1m2m3m4-0009-4000-8000-000000000009', 'Under 2.5', 2.40, true, null)
+        ('b1000001-0022-4000-8000-000000000022', 'a1a2a3a4-0009-4000-8000-000000000009', 'Over 2.5', 1.55, true, null),
+        ('b1000001-0023-4000-8000-000000000023', 'a1a2a3a4-0009-4000-8000-000000000009', 'Under 2.5', 2.40, true, null)
       ON CONFLICT DO NOTHING
     `);
 
@@ -115,33 +115,33 @@ async function seed() {
     await client.query(`
       INSERT INTO risk_rules (id, code, name, description, risk_level, value, is_active) VALUES
         -- MaxStakePolicy → MAX_STAKE
-        ('r1r2r3r4-0001-4000-8000-000000000001', 'MAX_STAKE', 'Max Stake LOW', 'Max single bet stake for LOW risk', 'LOW', 1000.00, true),
-        ('r1r2r3r4-0002-4000-8000-000000000002', 'MAX_STAKE', 'Max Stake MEDIUM', 'Max single bet stake for MEDIUM risk', 'MEDIUM', 500.00, true),
-        ('r1r2r3r4-0003-4000-8000-000000000003', 'MAX_STAKE', 'Max Stake HIGH', 'Max single bet stake for HIGH risk', 'HIGH', 200.00, true),
+        ('c1c2c3c4-0001-4000-8000-000000000001', 'MAX_STAKE', 'Max Stake LOW', 'Max single bet stake for LOW risk', 'LOW', 1000.00, true),
+        ('c1c2c3c4-0002-4000-8000-000000000002', 'MAX_STAKE', 'Max Stake MEDIUM', 'Max single bet stake for MEDIUM risk', 'MEDIUM', 500.00, true),
+        ('c1c2c3c4-0003-4000-8000-000000000003', 'MAX_STAKE', 'Max Stake HIGH', 'Max single bet stake for HIGH risk', 'HIGH', 200.00, true),
         -- MaxPayoutPolicy → MAX_PAYOUT
-        ('r1r2r3r4-0004-4000-8000-000000000004', 'MAX_PAYOUT', 'Max Payout LOW', 'Max potential payout for LOW risk', 'LOW', 50000.00, true),
-        ('r1r2r3r4-0005-4000-8000-000000000005', 'MAX_PAYOUT', 'Max Payout MEDIUM', 'Max potential payout for MEDIUM risk', 'MEDIUM', 20000.00, true),
-        ('r1r2r3r4-0006-4000-8000-000000000006', 'MAX_PAYOUT', 'Max Payout HIGH', 'Max potential payout for HIGH risk', 'HIGH', 5000.00, true),
+        ('c1c2c3c4-0004-4000-8000-000000000004', 'MAX_PAYOUT', 'Max Payout LOW', 'Max potential payout for LOW risk', 'LOW', 50000.00, true),
+        ('c1c2c3c4-0005-4000-8000-000000000005', 'MAX_PAYOUT', 'Max Payout MEDIUM', 'Max potential payout for MEDIUM risk', 'MEDIUM', 20000.00, true),
+        ('c1c2c3c4-0006-4000-8000-000000000006', 'MAX_PAYOUT', 'Max Payout HIGH', 'Max potential payout for HIGH risk', 'HIGH', 5000.00, true),
         -- VelocityPolicy → MAX_BETS_PER_MINUTE
-        ('r1r2r3r4-0007-4000-8000-000000000007', 'MAX_BETS_PER_MINUTE', 'Velocity LOW', 'Max bets per minute for LOW risk', 'LOW', 15, true),
-        ('r1r2r3r4-0008-4000-8000-000000000008', 'MAX_BETS_PER_MINUTE', 'Velocity MEDIUM', 'Max bets per minute for MEDIUM risk', 'MEDIUM', 10, true),
-        ('r1r2r3r4-0009-4000-8000-000000000009', 'MAX_BETS_PER_MINUTE', 'Velocity HIGH', 'Max bets per minute for HIGH risk', 'HIGH', 5, true),
+        ('c1c2c3c4-0007-4000-8000-000000000007', 'MAX_BETS_PER_MINUTE', 'Velocity LOW', 'Max bets per minute for LOW risk', 'LOW', 15, true),
+        ('c1c2c3c4-0008-4000-8000-000000000008', 'MAX_BETS_PER_MINUTE', 'Velocity MEDIUM', 'Max bets per minute for MEDIUM risk', 'MEDIUM', 10, true),
+        ('c1c2c3c4-0009-4000-8000-000000000009', 'MAX_BETS_PER_MINUTE', 'Velocity HIGH', 'Max bets per minute for HIGH risk', 'HIGH', 5, true),
         -- TotalExposurePolicy → MAX_TOTAL_EXPOSURE
-        ('r1r2r3r4-0010-4000-8000-000000000010', 'MAX_TOTAL_EXPOSURE', 'Total Exposure LOW', 'Max total active exposure for LOW', 'LOW', 10000.00, true),
-        ('r1r2r3r4-0011-4000-8000-000000000011', 'MAX_TOTAL_EXPOSURE', 'Total Exposure MEDIUM', 'Max total active exposure for MEDIUM', 'MEDIUM', 5000.00, true),
-        ('r1r2r3r4-0012-4000-8000-000000000012', 'MAX_TOTAL_EXPOSURE', 'Total Exposure HIGH', 'Max total active exposure for HIGH', 'HIGH', 2000.00, true),
+        ('c1c2c3c4-0010-4000-8000-000000000010', 'MAX_TOTAL_EXPOSURE', 'Total Exposure LOW', 'Max total active exposure for LOW', 'LOW', 10000.00, true),
+        ('c1c2c3c4-0011-4000-8000-000000000011', 'MAX_TOTAL_EXPOSURE', 'Total Exposure MEDIUM', 'Max total active exposure for MEDIUM', 'MEDIUM', 5000.00, true),
+        ('c1c2c3c4-0012-4000-8000-000000000012', 'MAX_TOTAL_EXPOSURE', 'Total Exposure HIGH', 'Max total active exposure for HIGH', 'HIGH', 2000.00, true),
         -- EventConcentrationPolicy → MAX_EXPOSURE_PER_EVENT
-        ('r1r2r3r4-0013-4000-8000-000000000013', 'MAX_EXPOSURE_PER_EVENT', 'Event Concentration LOW', 'Max exposure on single event for LOW', 'LOW', 5000.00, true),
-        ('r1r2r3r4-0014-4000-8000-000000000014', 'MAX_EXPOSURE_PER_EVENT', 'Event Concentration MEDIUM', 'Max exposure on single event for MEDIUM', 'MEDIUM', 2000.00, true),
-        ('r1r2r3r4-0015-4000-8000-000000000015', 'MAX_EXPOSURE_PER_EVENT', 'Event Concentration HIGH', 'Max exposure on single event for HIGH', 'HIGH', 500.00, true),
+        ('c1c2c3c4-0013-4000-8000-000000000013', 'MAX_EXPOSURE_PER_EVENT', 'Event Concentration LOW', 'Max exposure on single event for LOW', 'LOW', 5000.00, true),
+        ('c1c2c3c4-0014-4000-8000-000000000014', 'MAX_EXPOSURE_PER_EVENT', 'Event Concentration MEDIUM', 'Max exposure on single event for MEDIUM', 'MEDIUM', 2000.00, true),
+        ('c1c2c3c4-0015-4000-8000-000000000015', 'MAX_EXPOSURE_PER_EVENT', 'Event Concentration HIGH', 'Max exposure on single event for HIGH', 'HIGH', 500.00, true),
         -- LiveBetLimitPolicy → MAX_LIVE_STAKE
-        ('r1r2r3r4-0016-4000-8000-000000000016', 'MAX_LIVE_STAKE', 'Live Stake LOW', 'Max stake on live bets for LOW', 'LOW', 500.00, true),
-        ('r1r2r3r4-0017-4000-8000-000000000017', 'MAX_LIVE_STAKE', 'Live Stake MEDIUM', 'Max stake on live bets for MEDIUM', 'MEDIUM', 200.00, true),
-        ('r1r2r3r4-0018-4000-8000-000000000018', 'MAX_LIVE_STAKE', 'Live Stake HIGH', 'Max stake on live bets for HIGH', 'HIGH', 50.00, true),
+        ('c1c2c3c4-0016-4000-8000-000000000016', 'MAX_LIVE_STAKE', 'Live Stake LOW', 'Max stake on live bets for LOW', 'LOW', 500.00, true),
+        ('c1c2c3c4-0017-4000-8000-000000000017', 'MAX_LIVE_STAKE', 'Live Stake MEDIUM', 'Max stake on live bets for MEDIUM', 'MEDIUM', 200.00, true),
+        ('c1c2c3c4-0018-4000-8000-000000000018', 'MAX_LIVE_STAKE', 'Live Stake HIGH', 'Max stake on live bets for HIGH', 'HIGH', 50.00, true),
         -- StakeEscalationPolicy (warning only, not looked up by code in rules)
-        ('r1r2r3r4-0019-4000-8000-000000000019', 'STAKE_ESCALATION', 'Stake Escalation', 'Stake escalation multiplier trigger', 'LOW', 3.0, true),
+        ('c1c2c3c4-0019-4000-8000-000000000019', 'STAKE_ESCALATION', 'Stake Escalation', 'Stake escalation multiplier trigger', 'LOW', 3.0, true),
         -- WinRateAnomalyPolicy (warning only, not looked up by code in rules)
-        ('r1r2r3r4-0020-4000-8000-000000000020', 'WIN_RATE_ANOMALY', 'Win Rate Anomaly', 'Win rate percentage anomaly threshold', 'LOW', 70, true)
+        ('c1c2c3c4-0020-4000-8000-000000000020', 'WIN_RATE_ANOMALY', 'Win Rate Anomaly', 'Win rate percentage anomaly threshold', 'LOW', 70, true)
       ON CONFLICT ON CONSTRAINT uq_risk_rules_code_level DO NOTHING
     `);
 
