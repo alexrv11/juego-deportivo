@@ -109,38 +109,40 @@ async function seed() {
       ON CONFLICT DO NOTHING
     `);
 
-    // Risk rules (8 policies with per-level thresholds)
+    // Risk rules — codes MUST match gateway policy lookups:
+    // MAX_STAKE, MAX_PAYOUT, MAX_BETS_PER_MINUTE, MAX_TOTAL_EXPOSURE,
+    // MAX_EXPOSURE_PER_EVENT, MAX_LIVE_STAKE
     await client.query(`
       INSERT INTO risk_rules (id, code, name, description, risk_level, value, is_active) VALUES
-        -- MaxStake limits per risk level
+        -- MaxStakePolicy → MAX_STAKE
         ('r1r2r3r4-0001-4000-8000-000000000001', 'MAX_STAKE', 'Max Stake LOW', 'Max single bet stake for LOW risk', 'LOW', 1000.00, true),
         ('r1r2r3r4-0002-4000-8000-000000000002', 'MAX_STAKE', 'Max Stake MEDIUM', 'Max single bet stake for MEDIUM risk', 'MEDIUM', 500.00, true),
         ('r1r2r3r4-0003-4000-8000-000000000003', 'MAX_STAKE', 'Max Stake HIGH', 'Max single bet stake for HIGH risk', 'HIGH', 200.00, true),
-        -- MaxPayout limits
+        -- MaxPayoutPolicy → MAX_PAYOUT
         ('r1r2r3r4-0004-4000-8000-000000000004', 'MAX_PAYOUT', 'Max Payout LOW', 'Max potential payout for LOW risk', 'LOW', 50000.00, true),
         ('r1r2r3r4-0005-4000-8000-000000000005', 'MAX_PAYOUT', 'Max Payout MEDIUM', 'Max potential payout for MEDIUM risk', 'MEDIUM', 20000.00, true),
         ('r1r2r3r4-0006-4000-8000-000000000006', 'MAX_PAYOUT', 'Max Payout HIGH', 'Max potential payout for HIGH risk', 'HIGH', 5000.00, true),
-        -- Velocity (bets per hour)
-        ('r1r2r3r4-0007-4000-8000-000000000007', 'VELOCITY', 'Velocity LOW', 'Max bets per hour for LOW risk', 'LOW', 30, true),
-        ('r1r2r3r4-0008-4000-8000-000000000008', 'VELOCITY', 'Velocity MEDIUM', 'Max bets per hour for MEDIUM risk', 'MEDIUM', 15, true),
-        ('r1r2r3r4-0009-4000-8000-000000000009', 'VELOCITY', 'Velocity HIGH', 'Max bets per hour for HIGH risk', 'HIGH', 5, true),
-        -- TotalExposure
-        ('r1r2r3r4-0010-4000-8000-000000000010', 'TOTAL_EXPOSURE', 'Total Exposure LOW', 'Max total active exposure for LOW', 'LOW', 10000.00, true),
-        ('r1r2r3r4-0011-4000-8000-000000000011', 'TOTAL_EXPOSURE', 'Total Exposure MEDIUM', 'Max total active exposure for MEDIUM', 'MEDIUM', 5000.00, true),
-        ('r1r2r3r4-0012-4000-8000-000000000012', 'TOTAL_EXPOSURE', 'Total Exposure HIGH', 'Max total active exposure for HIGH', 'HIGH', 2000.00, true),
-        -- EventConcentration (max per event)
-        ('r1r2r3r4-0013-4000-8000-000000000013', 'EVENT_CONCENTRATION', 'Event Concentration LOW', 'Max exposure on single event for LOW', 'LOW', 5000.00, true),
-        ('r1r2r3r4-0014-4000-8000-000000000014', 'EVENT_CONCENTRATION', 'Event Concentration MEDIUM', 'Max exposure on single event for MEDIUM', 'MEDIUM', 2000.00, true),
-        ('r1r2r3r4-0015-4000-8000-000000000015', 'EVENT_CONCENTRATION', 'Event Concentration HIGH', 'Max exposure on single event for HIGH', 'HIGH', 500.00, true),
-        -- LiveBetLimit (concurrent live bets)
-        ('r1r2r3r4-0016-4000-8000-000000000016', 'LIVE_BET_LIMIT', 'Live Bet Limit LOW', 'Max concurrent live bets for LOW', 'LOW', 10, true),
-        ('r1r2r3r4-0017-4000-8000-000000000017', 'LIVE_BET_LIMIT', 'Live Bet Limit MEDIUM', 'Max concurrent live bets for MEDIUM', 'MEDIUM', 5, true),
-        ('r1r2r3r4-0018-4000-8000-000000000018', 'LIVE_BET_LIMIT', 'Live Bet Limit HIGH', 'Max concurrent live bets for HIGH', 'HIGH', 2, true),
-        -- StakeEscalation (multiplier threshold)
+        -- VelocityPolicy → MAX_BETS_PER_MINUTE
+        ('r1r2r3r4-0007-4000-8000-000000000007', 'MAX_BETS_PER_MINUTE', 'Velocity LOW', 'Max bets per minute for LOW risk', 'LOW', 15, true),
+        ('r1r2r3r4-0008-4000-8000-000000000008', 'MAX_BETS_PER_MINUTE', 'Velocity MEDIUM', 'Max bets per minute for MEDIUM risk', 'MEDIUM', 10, true),
+        ('r1r2r3r4-0009-4000-8000-000000000009', 'MAX_BETS_PER_MINUTE', 'Velocity HIGH', 'Max bets per minute for HIGH risk', 'HIGH', 5, true),
+        -- TotalExposurePolicy → MAX_TOTAL_EXPOSURE
+        ('r1r2r3r4-0010-4000-8000-000000000010', 'MAX_TOTAL_EXPOSURE', 'Total Exposure LOW', 'Max total active exposure for LOW', 'LOW', 10000.00, true),
+        ('r1r2r3r4-0011-4000-8000-000000000011', 'MAX_TOTAL_EXPOSURE', 'Total Exposure MEDIUM', 'Max total active exposure for MEDIUM', 'MEDIUM', 5000.00, true),
+        ('r1r2r3r4-0012-4000-8000-000000000012', 'MAX_TOTAL_EXPOSURE', 'Total Exposure HIGH', 'Max total active exposure for HIGH', 'HIGH', 2000.00, true),
+        -- EventConcentrationPolicy → MAX_EXPOSURE_PER_EVENT
+        ('r1r2r3r4-0013-4000-8000-000000000013', 'MAX_EXPOSURE_PER_EVENT', 'Event Concentration LOW', 'Max exposure on single event for LOW', 'LOW', 5000.00, true),
+        ('r1r2r3r4-0014-4000-8000-000000000014', 'MAX_EXPOSURE_PER_EVENT', 'Event Concentration MEDIUM', 'Max exposure on single event for MEDIUM', 'MEDIUM', 2000.00, true),
+        ('r1r2r3r4-0015-4000-8000-000000000015', 'MAX_EXPOSURE_PER_EVENT', 'Event Concentration HIGH', 'Max exposure on single event for HIGH', 'HIGH', 500.00, true),
+        -- LiveBetLimitPolicy → MAX_LIVE_STAKE
+        ('r1r2r3r4-0016-4000-8000-000000000016', 'MAX_LIVE_STAKE', 'Live Stake LOW', 'Max stake on live bets for LOW', 'LOW', 500.00, true),
+        ('r1r2r3r4-0017-4000-8000-000000000017', 'MAX_LIVE_STAKE', 'Live Stake MEDIUM', 'Max stake on live bets for MEDIUM', 'MEDIUM', 200.00, true),
+        ('r1r2r3r4-0018-4000-8000-000000000018', 'MAX_LIVE_STAKE', 'Live Stake HIGH', 'Max stake on live bets for HIGH', 'HIGH', 50.00, true),
+        -- StakeEscalationPolicy (warning only, not looked up by code in rules)
         ('r1r2r3r4-0019-4000-8000-000000000019', 'STAKE_ESCALATION', 'Stake Escalation', 'Stake escalation multiplier trigger', 'LOW', 3.0, true),
-        -- WinRateAnomaly (win rate threshold %)
+        -- WinRateAnomalyPolicy (warning only, not looked up by code in rules)
         ('r1r2r3r4-0020-4000-8000-000000000020', 'WIN_RATE_ANOMALY', 'Win Rate Anomaly', 'Win rate percentage anomaly threshold', 'LOW', 70, true)
-      ON CONFLICT (code) DO NOTHING
+      ON CONFLICT ON CONSTRAINT uq_risk_rules_code_level DO NOTHING
     `);
 
     await client.query("COMMIT");

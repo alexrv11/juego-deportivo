@@ -10,6 +10,7 @@ import {
   index,
   check,
   primaryKey,
+  unique,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -106,14 +107,16 @@ export const riskSignals = pgTable("risk_signals", {
 
 export const riskRules = pgTable("risk_rules", {
   id: uuid("id").primaryKey().defaultRandom(),
-  code: varchar("code", { length: 50 }).notNull().unique(),
+  code: varchar("code", { length: 50 }).notNull(),
   name: varchar("name", { length: 100 }).notNull(),
   description: varchar("description", { length: 500 }),
   riskLevel: varchar("risk_level", { length: 10 }).notNull(),
   value: decimal("value", { precision: 15, scale: 2 }).notNull(),
   isActive: boolean("is_active").default(true),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
-});
+}, (table) => [
+  unique("uq_risk_rules_code_level").on(table.code, table.riskLevel),
+]);
 
 export const ruleChangeHistory = pgTable("rule_change_history", {
   id: uuid("id").primaryKey().defaultRandom(),
