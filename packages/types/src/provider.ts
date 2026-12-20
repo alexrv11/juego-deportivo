@@ -6,6 +6,7 @@ export interface ProviderSelection {
 }
 
 export interface ReserveRequest {
+  source: string;
   reserveId: string;
   playerId: string;
   currency: string;
@@ -22,7 +23,9 @@ export interface ReserveResponse {
 }
 
 export interface DebitRequest {
+  source: string;
   reserveId: string;
+  playerId: string;
 }
 
 export interface DebitResponse {
@@ -31,7 +34,9 @@ export interface DebitResponse {
 }
 
 export interface SettleRequest {
+  source: string;
   reserveId: string;
+  playerId: string;
   result: "won" | "lost";
   payout?: string;
 }
@@ -43,7 +48,9 @@ export interface SettleResponse {
 }
 
 export interface CancelRequest {
+  source: string;
   reserveId: string;
+  playerId: string;
 }
 
 export interface CancelResponse {

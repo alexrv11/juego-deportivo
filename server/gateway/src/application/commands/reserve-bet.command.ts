@@ -13,6 +13,7 @@ import type { IdempotencyService } from "../services/idempotency.service";
 import type { EventBus } from "../../infrastructure/messaging/event-bus";
 import type { ReserveRequest, ReserveResponse } from "@gannar/types";
 import { ok, fail, type Result } from "../../domain/shared/result";
+import { fingerprint } from "../services/fingerprint";
 
 export class ReserveBetCommand {
   private riskEvaluator = new RiskEvaluator();
@@ -29,19 +30,33 @@ export class ReserveBetCommand {
   async execute(request: ReserveRequest): Promise<Result<ReserveResponse, Error>> {
     const reserveId = ReserveId.create(request.reserveId);
     const idempotencyKey = reserveId.idempotencyKeyFor("reserve");
+    const fp = fingerprint(request as unknown as Record<string, unknown>);
 
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN");
 
-      const existing = await this.idempotency.check(idempotencyKey, client);
-      if (existing) {
+      const claim = await this.idempotency.claim(request.playerId, idempotencyKey, request.source, fp, client);
+
+      if (claim.status === "completed") {
         await client.query("COMMIT");
-        return ok(existing as ReserveResponse);
+        return ok(claim.response as ReserveResponse);
       }
 
+      if (claim.status === "in_progress") {
+        await client.query("ROLLBACK");
+        return fail(new Error("Request is already being processed. Retry later."));
+      }
+
+      if (claim.status === "fingerprint_mismatch") {
+        await client.query("ROLLBACK");
+        return fail(new Error("Idempotency key reused with different request parameters."));
+      }
+
+      // claim.status === "claimed" — proceed with the operation
       const wallet = await this.walletRepo.findByPlayerIdForUpdate(request.playerId, client);
       if (!wallet) {
+        await this.idempotency.fail(request.playerId, idempotencyKey, client);
         await client.query("ROLLBACK");
         return fail(new Error(`Player ${request.playerId} not found`));
       }
@@ -80,7 +95,7 @@ export class ReserveBetCommand {
       );
 
       const selections = request.selections.map(
-        (s, i) =>
+        (s) =>
           new BetSelection(
             crypto.randomUUID(),
             s.eventId,
@@ -125,14 +140,17 @@ export class ReserveBetCommand {
               selections,
               "Insufficient funds"
             );
-            await this.betRepo.save(bet, client);
-            await client.query("COMMIT");
 
-            return ok({
+            response = {
               reserveId: request.reserveId,
               status: "rejected",
               reason: "Insufficient funds",
-            });
+            };
+
+            await this.betRepo.save(bet, client);
+            await this.idempotency.complete(request.playerId, idempotencyKey, 200, response, client);
+            await client.query("COMMIT");
+            return ok(response);
           }
           throw e;
         }
@@ -160,7 +178,7 @@ export class ReserveBetCommand {
         await this.riskRepo.saveSignals(bet.id, internalPlayerId, evaluation.signals, client);
       }
 
-      await this.idempotency.record(idempotencyKey, response, client);
+      await this.idempotency.complete(request.playerId, idempotencyKey, 200, response, client);
       await client.query("COMMIT");
 
       const allEvents = [...wallet.clearEvents(), ...bet.clearEvents()];

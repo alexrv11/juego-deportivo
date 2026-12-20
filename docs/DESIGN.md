@@ -212,18 +212,24 @@ RiskProfile (Aggregate Root)
 └── emite events          ← RiskLevelChanged cuando cruza umbral
 ```
 
-### Flujo del Command `reserve` (DDD)
+### Flujo del Command `reserve` (DDD + Stripe Idempotency)
 
 ```
-HTTP POST /api/reserve
+HTTP POST /api/reserve { source, playerId, reserveId, ... }
   │
   ├─ Zod valida el schema
   ├─ ReserveBetCommand.execute()
   │   │
   │   ├─ ReserveId.create() ← Value Object valida formato
-  │   ├─ IdempotencyService.check() ← si existe, retorna cached
+  │   ├─ fingerprint(request) ← SHA-256 del body
   │   │
   │   ├─ BEGIN TRANSACTION
+  │   │   ├─ IdempotencyService.claim(playerId, key, source, fp)
+  │   │   │   ├─ "completed"  → retorna cached response (replay)
+  │   │   │   ├─ "in_progress" → 409 Conflict (concurrent duplicate)
+  │   │   │   ├─ "fingerprint_mismatch" → 422 (key reuse, params distintos)
+  │   │   │   └─ "claimed" → continúa ↓
+  │   │   │
   │   │   ├─ WalletRepo.findByPlayerIdForUpdate() ← SELECT FOR UPDATE
   │   │   ├─ RiskRepo.findActiveRules() ← cached en memoria
   │   │   ├─ BetRepo.recentStakes/exposure/winLoss() ← contexto
@@ -242,7 +248,7 @@ HTTP POST /api/reserve
   │   │   │
   │   │   ├─ BetRepo.save()
   │   │   ├─ WalletRepo.save()
-  │   │   ├─ IdempotencyService.record()
+  │   │   ├─ IdempotencyService.complete(playerId, key, 200, response)
   │   │   └─ COMMIT
   │   │
   │   └─ EventBus.publish(events) ← async, post-commit
@@ -277,18 +283,22 @@ Se deduce en `reserve` (no en `debit`) para prevenir sobre-compromiso entre amba
 ### 1. `reserve` — Camino crítico
 
 ```
-1. Idempotencia: buscar por reserveId
-   → Si existe, retornar respuesta cacheada
-
-2. Validar estructura del request
+1. Zod valida: { source, playerId, reserveId, stake, ... }
+2. Fingerprint: SHA-256 del request body
 
 3. BEGIN TRANSACTION
-   → SELECT player FOR UPDATE (lock de fila)
+   → claim(playerId, key, source, fingerprint)
+   → Si "completed": retornar respuesta cacheada
+   → Si "in_progress": 409 Conflict
+   → Si "fingerprint_mismatch": 422 Error
+   → Si "claimed": continuar ↓
 
-4. Verificar: balance >= stake
+4. SELECT player FOR UPDATE (lock de fila)
+
+5. Verificar: balance >= stake
    → Si no: REJECT (fondos insuficientes)
 
-5. Ejecutar Motor de Riesgo (en memoria):
+6. Ejecutar Motor de Riesgo (en memoria):
    a. Stake máximo por apuesta (según nivel)
    b. Exposición máxima por evento
    c. Exposición total pendiente
@@ -298,68 +308,142 @@ Se deduce en `reserve` (no en `debit`) para prevenir sobre-compromiso entre amba
    g. Pago potencial máximo
    h. Anomalía en tasa de victorias
 
-6. Si hay señal CRÍTICA → REJECT
+7. Si hay señal CRÍTICA → REJECT
    Almacenar señales + razón de decisión
 
-7. Si ACEPTADA:
+8. Si ACEPTADA:
    → balance -= stake
    → Crear bet (status=RESERVED)
-   → Crear transaction (type=RESERVE)
-   → Almacenar respuesta idempotente
 
-8. COMMIT
-9. Async: recalcular risk_score → actualizar risk_level
+9. complete(playerId, key, 200, response)
+10. COMMIT
+11. Async: recalcular risk_score → actualizar risk_level
 ```
 
 ### 2. `debit` — Confirmación
 
 ```
-1. Idempotencia
+1. claim(playerId, key, source, fingerprint)
 2. Buscar bet por reserveId, verificar status ∈ {RESERVED}
 3. Actualizar status → DEBITED
-4. Crear transaction (type=DEBIT, amount=0)
-5. Retornar confirmación
+4. complete(playerId, key, 200, response)
+5. COMMIT
 ```
 
 ### 3. `settle` — Resultado + pago
 
 ```
-1. Idempotencia
+1. claim(playerId, key, source, fingerprint)
 2. Buscar bet por reserveId, verificar status ∈ {RESERVED, DEBITED}
    (maneja fuera de orden: settle antes que debit)
-3. BEGIN TRANSACTION → lock player
+3. SELECT player FOR UPDATE (lock de fila)
 4. Si gana: balance += payout
 5. Actualizar bet status → WON o LOST
-6. Crear transaction
+6. complete(playerId, key, 200, response)
 7. COMMIT
 ```
 
 ### 4. `cancel` — Reversión
 
 ```
-1. Idempotencia
+1. claim(playerId, key, source, fingerprint)
 2. Buscar bet, verificar status ∈ {RESERVED, DEBITED}
-3. BEGIN TRANSACTION → lock player
+3. SELECT player FOR UPDATE (lock de fila)
 4. balance += stake (devolver fondos)
 5. Actualizar bet status → CANCELLED
-6. Crear transaction
+6. complete(playerId, key, 200, response)
 7. COMMIT
 ```
 
 ---
 
-## Estrategia de Idempotencia
+## Estrategia de Idempotencia (Stripe Pattern)
 
-Cada operación usa una **clave de idempotencia** determinística:
+> Diseño basado en [Brandur Leach (Stripe)](https://brandur.org/idempotency-keys) y
+> [rocket-rides-atomic](https://github.com/brandur/rocket-rides-atomic).
+> Ver `docs/idempotency_design_feature.md` para detalles completos.
 
-| Operación | Clave |
-|-----------|-------|
-| reserve | `reserveId` |
-| debit | `debit:{reserveId}` |
-| settle | `settle:{reserveId}` |
-| cancel | `cancel:{reserveId}` |
+### Tabla `idempotency_keys`
 
-Almacenada con constraint `UNIQUE`. En reintento, se detecta la clave duplicada, se omite el procesamiento y se retorna la respuesta original.
+```sql
+CREATE TABLE idempotency_keys (
+    user_id         VARCHAR(50)  NOT NULL,     -- jugador (dueño de la operación)
+    idempotency_key VARCHAR(200) NOT NULL,     -- clave por operación
+    source          VARCHAR(50)  NOT NULL,     -- proveedor que originó el request
+    fingerprint     CHAR(64)     NOT NULL,     -- SHA-256 del request body
+    status          VARCHAR(12)  NOT NULL DEFAULT 'in_progress',
+    locked_at       TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    response_code   SMALLINT,
+    response_body   JSONB,
+    created_at      TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    expires_at      TIMESTAMPTZ  NOT NULL DEFAULT now() + INTERVAL '24 hours',
+
+    PRIMARY KEY (user_id, idempotency_key),
+    CONSTRAINT status_values CHECK (status IN ('in_progress', 'completed', 'failed'))
+);
+
+CREATE INDEX idx_idempotency_expires ON idempotency_keys (expires_at);
+CREATE INDEX idx_idempotency_source ON idempotency_keys (source);
+```
+
+### Modelo de Propiedad
+
+| Columna | Significado | Ejemplo |
+|---------|-------------|---------|
+| `user_id` (PK) | Jugador dueño de la operación | `player-001` |
+| `idempotency_key` (PK) | Identificador de operación | `reserve:bet-xyz:reserve` |
+| `source` | Proveedor/partner que envió el request | `pragmatic`, `evolution`, `simulator` |
+| `fingerprint` | SHA-256 del body para detectar key reuse con params distintos | `a3f2...` |
+
+Sigue el patrón `(user_id, idempotency_key)` de Stripe. El `source` es metadata de auditoría
+para trazabilidad por proveedor.
+
+### Patrón Claim/Complete (vs Check/Record)
+
+El patrón anterior (`check` → proceso → `record`) tenía una **race condition**:
+dos requests concurrentes pasan el `check` antes de que alguno haga `record`.
+
+El patrón Stripe usa el **INSERT como lock atómico**:
+
+```
+Request A: claim(key) → "claimed"       → procesa → complete(key, response)
+Request B: claim(key) → "in_progress"   → 409 Conflict (retry later)
+```
+
+```sql
+-- El INSERT es el lock: solo un request puede reclamar la key
+INSERT INTO idempotency_keys (user_id, idempotency_key, source, fingerprint, ...)
+VALUES ($1, $2, $3, $4, ...)
+ON CONFLICT (user_id, idempotency_key) DO NOTHING
+RETURNING idempotency_key;
+
+-- Si 0 rows → la key ya existe → SELECT para obtener estado
+```
+
+### Respuestas por Estado
+
+| Estado del key | Respuesta HTTP | Acción |
+|----------------|---------------|--------|
+| `claimed` (nuevo) | Procede normalmente | Ejecutar operación + `complete()` |
+| `completed` (replay) | 200 + response cacheada | Retornar inmediatamente |
+| `in_progress` (concurrent) | 409 Conflict | El caller reintenta |
+| `fingerprint_mismatch` | 422 Unprocessable | Misma key, params distintos = error |
+| `failed` + lock expirado | Reclaim → procede | Lock stale (>60s), otro request retoma |
+
+### Claves por Operación
+
+| Operación | user_id | key | source |
+|-----------|---------|-----|--------|
+| reserve | `player-001` | `reserve:{reserveId}:reserve` | `pragmatic` |
+| debit | `player-001` | `reserve:{reserveId}:debit` | `pragmatic` |
+| settle | `player-001` | `reserve:{reserveId}:settle` | `pragmatic` |
+| cancel | `player-001` | `reserve:{reserveId}:cancel` | `pragmatic` |
+
+### TTL y Limpieza
+
+- Keys expiran a las **24 horas** (`expires_at`)
+- Job periódico (pg_cron o background worker): `DELETE WHERE expires_at < now() AND status != 'in_progress'`
+- Nunca se eliminan keys en estado `in_progress` (podría haber un request activo)
 
 ---
 
@@ -548,12 +632,30 @@ CREATE TABLE rule_change_history (
     changed_at      TIMESTAMPTZ DEFAULT now()
 );
 
+-- Idempotency keys (Stripe pattern: claim/complete)
+CREATE TABLE idempotency_keys (
+    user_id         VARCHAR(50)  NOT NULL,
+    idempotency_key VARCHAR(200) NOT NULL,
+    source          VARCHAR(50)  NOT NULL,
+    fingerprint     CHAR(64)     NOT NULL,
+    status          VARCHAR(12)  NOT NULL DEFAULT 'in_progress',
+    locked_at       TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    response_code   SMALLINT,
+    response_body   JSONB,
+    created_at      TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    expires_at      TIMESTAMPTZ  NOT NULL DEFAULT now() + INTERVAL '24 hours',
+    PRIMARY KEY (user_id, idempotency_key),
+    CONSTRAINT status_values CHECK (status IN ('in_progress', 'completed', 'failed'))
+);
+
 -- Indices clave
 CREATE INDEX idx_bets_player_status ON bets(player_id, status);
 CREATE INDEX idx_bets_player_created ON bets(player_id, created_at);
 CREATE INDEX idx_transactions_player ON transactions(player_id);
 CREATE INDEX idx_risk_signals_player ON risk_signals(player_id);
 CREATE INDEX idx_risk_signals_bet ON risk_signals(bet_id);
+CREATE INDEX idx_idempotency_expires ON idempotency_keys(expires_at);
+CREATE INDEX idx_idempotency_source ON idempotency_keys(source);
 ```
 
 ---

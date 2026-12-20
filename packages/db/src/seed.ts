@@ -6,13 +6,32 @@ async function seed() {
   try {
     await client.query("BEGIN");
 
-    // Create idempotency_store table
+    // Create idempotency_keys table (Stripe-style claim/complete)
+    // PK: (user_id, key) — scoped per player (owner of the operation)
+    // source: which provider/partner originated the request
     await client.query(`
-      CREATE TABLE IF NOT EXISTS idempotency_store (
-        key VARCHAR(150) PRIMARY KEY,
-        response JSONB NOT NULL,
-        created_at TIMESTAMPTZ DEFAULT now()
+      CREATE TABLE IF NOT EXISTS idempotency_keys (
+        user_id VARCHAR(50) NOT NULL,
+        idempotency_key VARCHAR(200) NOT NULL,
+        source VARCHAR(50) NOT NULL,
+        fingerprint VARCHAR(64) NOT NULL,
+        status VARCHAR(12) NOT NULL DEFAULT 'in_progress',
+        locked_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        response_code SMALLINT,
+        response_body JSONB,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        expires_at TIMESTAMPTZ NOT NULL DEFAULT now() + INTERVAL '24 hours',
+        PRIMARY KEY (user_id, idempotency_key),
+        CONSTRAINT status_values CHECK (status IN ('in_progress', 'completed', 'failed'))
       )
+    `);
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS idx_idempotency_expires
+        ON idempotency_keys (expires_at)
+    `);
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS idx_idempotency_source
+        ON idempotency_keys (source)
     `);
 
     // Players with varying risk profiles

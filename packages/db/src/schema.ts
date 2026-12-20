@@ -8,8 +8,8 @@ import {
   timestamp,
   jsonb,
   index,
-  uniqueIndex,
   check,
+  primaryKey,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -124,8 +124,20 @@ export const ruleChangeHistory = pgTable("rule_change_history", {
   changedAt: timestamp("changed_at", { withTimezone: true }).defaultNow(),
 });
 
-export const idempotencyStore = pgTable("idempotency_store", {
-  key: varchar("key", { length: 150 }).primaryKey(),
-  response: jsonb("response").notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-});
+export const idempotencyKeys = pgTable("idempotency_keys", {
+  userId: varchar("user_id", { length: 50 }).notNull(),
+  idempotencyKey: varchar("idempotency_key", { length: 200 }).notNull(),
+  source: varchar("source", { length: 50 }).notNull(),
+  fingerprint: varchar("fingerprint", { length: 64 }).notNull(),
+  status: varchar("status", { length: 12 }).notNull().default("in_progress"),
+  lockedAt: timestamp("locked_at", { withTimezone: true }).notNull().defaultNow(),
+  responseCode: integer("response_code"),
+  responseBody: jsonb("response_body"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.userId, table.idempotencyKey] }),
+  check("status_values", sql`${table.status} IN ('in_progress', 'completed', 'failed')`),
+  index("idx_idempotency_expires").on(table.expiresAt),
+  index("idx_idempotency_source").on(table.source),
+]);

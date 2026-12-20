@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const reserveSchema = z.object({
+  source: z.string().min(1),
   reserveId: z.string().min(1),
   playerId: z.string().min(1),
   currency: z.string().length(3),
@@ -19,15 +20,21 @@ export const reserveSchema = z.object({
 });
 
 export const debitSchema = z.object({
+  source: z.string().min(1),
   reserveId: z.string().min(1),
+  playerId: z.string().min(1),
 });
 
 export const settleSchema = z.object({
+  source: z.string().min(1),
   reserveId: z.string().min(1),
+  playerId: z.string().min(1),
   result: z.enum(["won", "lost"]),
   payout: z.string().optional(),
 });
 
 export const cancelSchema = z.object({
+  source: z.string().min(1),
   reserveId: z.string().min(1),
+  playerId: z.string().min(1),
 });
