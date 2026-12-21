@@ -8,6 +8,7 @@ import { ReserveBetCommand } from "../application/commands/reserve-bet.command";
 import { ConfirmBetCommand } from "../application/commands/confirm-bet.command";
 import { SettleBetCommand } from "../application/commands/settle-bet.command";
 import { CancelBetCommand } from "../application/commands/cancel-bet.command";
+import { CashOutBetCommand } from "../application/commands/cashout-bet.command";
 import { OnBetPlacedHandler } from "../application/event-handlers/on-bet-placed.handler";
 
 export interface Container {
@@ -15,6 +16,7 @@ export interface Container {
   confirmBetCommand: ConfirmBetCommand;
   settleBetCommand: SettleBetCommand;
   cancelBetCommand: CancelBetCommand;
+  cashOutBetCommand: CashOutBetCommand;
   eventBus: InMemoryEventBus;
 }
 
@@ -34,6 +36,7 @@ export function createContainer(pool: Pool): Container {
     confirmBetCommand: new ConfirmBetCommand(pool, betRepo, idempotency, eventBus),
     settleBetCommand: new SettleBetCommand(pool, walletRepo, betRepo, idempotency, eventBus),
     cancelBetCommand: new CancelBetCommand(pool, walletRepo, betRepo, idempotency, eventBus),
+    cashOutBetCommand: new CashOutBetCommand(pool, walletRepo, betRepo, idempotency, eventBus),
     eventBus,
   };
 }

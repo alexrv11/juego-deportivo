@@ -11,7 +11,7 @@ export class ReserveId extends ValueObject<string> {
     return new ReserveId(value);
   }
 
-  idempotencyKeyFor(operation: "reserve" | "debit" | "settle" | "cancel"): string {
+  idempotencyKeyFor(operation: "reserve" | "debit" | "settle" | "cancel" | "cashout"): string {
     return operation === "reserve" ? this.value : `${operation}:${this.value}`;
   }
 }

@@ -1,9 +1,10 @@
 const VALID_TRANSITIONS: Record<string, string[]> = {
-  reserved: ["debited", "won", "lost", "cancelled"],
-  debited: ["won", "lost", "cancelled"],
+  reserved: ["debited", "won", "lost", "cancelled", "cashed_out"],
+  debited: ["won", "lost", "cancelled", "cashed_out"],
   won: [],
   lost: [],
   cancelled: [],
+  cashed_out: [],
   rejected: [],
 };
 
@@ -13,6 +14,7 @@ export type BetStatusValue =
   | "won"
   | "lost"
   | "cancelled"
+  | "cashed_out"
   | "rejected";
 
 export class BetStatus {
@@ -30,7 +32,7 @@ export class BetStatus {
   }
 
   get isTerminal(): boolean {
-    return ["won", "lost", "cancelled", "rejected"].includes(this.value);
+    return ["won", "lost", "cancelled", "cashed_out", "rejected"].includes(this.value);
   }
 
   get isActive(): boolean {

@@ -70,6 +70,19 @@ export class Bet extends AggregateRoot<string> {
     );
   }
 
+  cashOut(cashOutAmount: Money): void {
+    this._status = this._status.transitionTo("cashed_out");
+    this.addEvent(
+      createEvent("BetCashedOut", {
+        betId: this.id,
+        reserveId: this.reserveId.value,
+        playerId: this.playerId,
+        stake: this.stake.amount,
+        cashOutAmount: cashOutAmount.amount,
+      })
+    );
+  }
+
   static place(
     id: string,
     reserveId: ReserveId,

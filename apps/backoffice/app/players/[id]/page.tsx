@@ -14,12 +14,13 @@ import {
 } from "@gannar/ui";
 import { usePlayer } from "../../../hooks/use-players";
 
-const statusVariant: Record<string, "info" | "success" | "danger" | "neutral"> = {
+const statusVariant: Record<string, "info" | "success" | "danger" | "neutral" | "warning"> = {
   reserved: "info",
   debited: "info",
   won: "success",
   lost: "danger",
   cancelled: "neutral",
+  cashed_out: "warning",
   rejected: "danger",
 };
 

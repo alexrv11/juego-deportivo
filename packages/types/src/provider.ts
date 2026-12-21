@@ -57,3 +57,16 @@ export interface CancelResponse {
   reserveId: string;
   status: "cancelled" | "not_found" | "invalid_state";
 }
+
+export interface CashOutRequest {
+  source: string;
+  reserveId: string;
+  playerId: string;
+}
+
+export interface CashOutResponse {
+  reserveId: string;
+  status: "cashed_out" | "not_found" | "invalid_state";
+  cashOutAmount?: number;
+  balanceAfter?: number;
+}

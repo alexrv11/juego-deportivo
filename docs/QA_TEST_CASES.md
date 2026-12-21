@@ -1,208 +1,233 @@
 # QA Test Cases — Gannar Risk Management System
 
-Manual validation checklist organized by auto-fail conditions, provider operations, risk engine, UI, and cross-app consistency.
-
-> **Pre-requisite**: Run `pnpm up` and confirm all 5 services are green with `pnpm status`.
+> **Pre-requisite**: Run `make up` and confirm all services are green with `make status`.
 > **Reset DB**: Run `pnpm db:reset` to restore seed data between test runs.
-> **Automated QA**: Many of these tests can also be run from the Simulator > QA Tests tab (`http://localhost:3003/qa`).
+
+Each test indicates where to execute it:
+
+| Tag | App | URL |
+|-----|-----|-----|
+| **SIMULATOR** | Simulator form | `http://localhost:3003` |
+| **QA TESTS** | Simulator > QA Tests tab | `http://localhost:3003/qa` |
+| **SPORTS** | Sports app | `http://localhost:3000` |
+| **BACKOFFICE** | Backoffice app | `http://localhost:3002` |
+| **BROWSER** | Direct URL in browser | `http://localhost:3001/...` |
+| **TERMINAL** | Command line | — |
 
 ---
 
 ## 0. Auto-Fail Conditions (CRITICAL)
 
-These three conditions cause **automatic failure** of the technical test. Validate first.
+These three conditions cause **automatic failure**. Validate first.
 
 ### AF-1: No Duplicate Charges
 
-**Option A — Manual (Simulator form):**
+#### Option A — `QA TESTS` (recommended)
 
 | # | Step | Expected |
 |---|------|----------|
-| 1 | Open Simulator (`http://localhost:3003`). Click **Show Advanced Options** | Advanced fields appear: Stake, Odds, Reserve ID |
-| 2 | Set: **Player** = `Carlos Mendez (player-001)`, **Operation Type** = `Reserve Only`, **Ops** = `1`. In Advanced, set **Stake** = `50`, **Odds** = `2.00`. Click **Run Simulation** | Activity log: RESERVE OK |
-| 3 | Click **Replay Last** next to the Reserve ID field (this copies the previous reserveId) | Reserve ID field fills with the same ID used in step 2 |
-| 4 | Click **Run Simulation** again (same reserveId, same payload) | Activity log: RESERVE OK — idempotent cached response, no duplicate charge |
-| 5 | Check Backoffice > Players > Carlos Mendez (`http://localhost:3002/players/player-001`) | Balance deducted only **once** for that reserveId |
+| 1 | Open `http://localhost:3003/qa` | QA Test Runner loads |
+| 2 | Run **AF-1: No Duplicate Charges** | PASSED — sends the same reserveId twice, verifies no double charge |
 
-**Option B — Automated (QA Tests tab):**
+#### Option B — `SIMULATOR` (manual)
 
 | # | Step | Expected |
 |---|------|----------|
-| 1 | Open Simulator > **QA Tests** tab (`http://localhost:3003/qa`) | QA Test Runner loads |
-| 2 | Run **AF-1: No Duplicate Charges** | PASSED: "Idempotent replay returned cached response — no duplicate charge" |
+| 1 | Open `http://localhost:3003`. Click **Show Advanced Options** | Stake, Odds, Reserve ID fields appear |
+| 2 | Set **Player** = `Carlos Mendez (player-001)`, **Operation Type** = `Reserve Only`, **Ops** = `1`. Set **Stake** = `50`, **Odds** = `2.00`. Click **Run Simulation** | RESERVE OK |
+| 3 | Click **Replay Last** (next to Reserve ID field) | Reserve ID field fills with the same ID |
+| 4 | Click **Run Simulation** again | RESERVE OK — cached response, no duplicate charge |
+
+#### Verify — `BACKOFFICE`
+
+| # | Step | Expected |
+|---|------|----------|
+| 5 | Open `http://localhost:3002/players/player-001` | Balance deducted only **once** for that reserveId |
+
+---
 
 ### AF-2: No Negative Balances
 
+#### `SIMULATOR`
+
 | # | Step | Expected |
 |---|------|----------|
-| 1 | Note `Juan Perez` (player-003) balance in Backoffice > Players: should be $800 | — |
-| 2 | Open Simulator. Set: **Player** = `Juan Perez (player-003)`, **Event** = `Real Madrid vs Barcelona (evt-001)`, **Operation Type** = `Reserve Only`, **Number of Operations** = `1`. The stake is random ($10-$200). Click **Run Simulation** several times until balance is low | Balance decreases with each accepted bet |
-| 3 | Continue placing bets until one is rejected | Activity log shows RESERVE FAIL — insufficient funds or MAX_STAKE exceeded |
-| 4 | Verify in Backoffice > Players > Juan Perez | Balance >= 0 always |
-| 5 | Or run **QA Tests** tab > **AF-2: No Negative Balance** | Test sends $501 stake for MEDIUM player (limit $500). Should show PASSED |
+| 1 | Set **Player** = `Juan Perez (player-003)`, **Event** = any, **Operation Type** = `Reserve Only`, **Ops** = `1`. Click **Run Simulation** repeatedly until balance is low | Balance decreases with each accepted bet |
+| 2 | Continue until one is rejected | Activity log shows RESERVE FAIL |
+
+#### Verify — `BACKOFFICE`
+
+| # | Step | Expected |
+|---|------|----------|
+| 3 | Open `http://localhost:3002/players/player-003` | Balance >= $0 always |
+
+#### Or — `QA TESTS`
+
+| # | Step | Expected |
+|---|------|----------|
+| 1 | Run **AF-2: No Negative Balance** | PASSED — sends $501 stake for MEDIUM player (limit $500), rejected |
+
+---
 
 ### AF-3: Risk Rule Compliance
 
+#### `SIMULATOR`
+
 | # | Step | Expected |
 |---|------|----------|
-| 1 | Go to **QA Tests** tab, run **AF-3: Blocked Player Rejected** | Test sends bet for Diego Torres (BLOCKED). Should show PASSED: "BLOCKED player correctly rejected" |
-| 2 | In Simulator, set **Player** = `Diego Torres (player-005)`, **Operation Type** = `Reserve Only`, click **Run Simulation** | Activity log shows RESERVE FAIL |
-| 3 | In Simulator, set **Player** = `Ana Garcia (player-004)` (HIGH risk). The random stake may exceed $200 limit. Run several times | Some bets rejected with MAX_STAKE for HIGH ($200 limit) |
-| 4 | Check Backoffice > Signals (`http://localhost:3002/signals`) | Risk signals logged for each rejected bet |
+| 1 | Set **Player** = `Diego Torres (player-005)`, **Operation Type** = `Reserve Only`. Click **Run Simulation** | RESERVE FAIL — player is BLOCKED |
+| 2 | Set **Player** = `Ana Garcia (player-004)` (HIGH risk). Run several times | Some bets rejected (MAX_STAKE HIGH = $200) |
+
+#### Verify — `BACKOFFICE`
+
+| # | Step | Expected |
+|---|------|----------|
+| 3 | Open `http://localhost:3002/signals` | Risk signals logged for each rejected bet |
+
+#### Or — `QA TESTS`
+
+| # | Step | Expected |
+|---|------|----------|
+| 1 | Run **AF-3: Blocked Player Rejected** | PASSED — BLOCKED player correctly rejected |
 
 ---
 
-## 1. Provider Operations via Simulator
+## 1. Provider Operations
 
-Test all 4 provider operations using the Simulator operation types.
-
-### TC-1.1: Reserve (Happy Path)
+### TC-1.1: Reserve (Happy Path) — `SIMULATOR`
 
 | # | Step | Expected |
 |---|------|----------|
-| 1 | Open Simulator. Set: **Player** = `Carlos Mendez (player-001)`, **Event** = `Real Madrid vs Barcelona (evt-001)`, **Operation Type** = `Reserve Only`, **Number of Operations** = `1`, **Delay** = `500`. Click **Run Simulation** | Activity log: RESERVE OK. Results: 1 total, 1 successful |
-| 2 | Check Backoffice > Bets (`http://localhost:3002/bets`) | New bet with status `reserved` |
-| 3 | Check Backoffice > Players > Carlos Mendez | Balance decreased by the stake amount |
+| 1 | Set **Player** = `Carlos Mendez (player-001)`, **Event** = `Real Madrid vs Barcelona (evt-001)`, **Operation Type** = `Reserve Only`, **Ops** = `1`. Click **Run Simulation** | RESERVE OK |
+| 2 | **BACKOFFICE**: Open `http://localhost:3002/bets` | New bet with status `reserved` |
+| 3 | **BACKOFFICE**: Open Players > Carlos Mendez | Balance decreased by stake amount |
 
-### TC-1.2: Full Flow (Reserve + Debit + Settle)
-
-| # | Step | Expected |
-|---|------|----------|
-| 1 | Set: **Player** = `Carlos Mendez (player-001)`, **Event** = `Real Madrid vs Barcelona (evt-001)`, **Operation Type** = `Full Flow`, **Number of Operations** = `1`. Click **Run Simulation** | Activity log: RESERVE OK, DEBIT OK, SETTLE OK (3 entries) |
-| 2 | Check Backoffice > Bets | Bet status is `won` or `lost` (random) |
-| 3 | If won: balance increased by payout. If lost: balance = balance after reserve (no refund) | — |
-
-### TC-1.3: Reserve + Debit
+### TC-1.2: Full Flow — `SIMULATOR`
 
 | # | Step | Expected |
 |---|------|----------|
-| 1 | Set: **Operation Type** = `Reserve + Debit`, **Number of Operations** = `1`. Click **Run Simulation** | Activity log: RESERVE OK, DEBIT OK (2 entries) |
-| 2 | Check Backoffice > Bets | Bet status is `debited` |
-| 3 | Player balance unchanged after debit (was already deducted at reserve) | — |
+| 1 | Set **Operation Type** = `Full Flow`, **Ops** = `1`. Click **Run Simulation** | RESERVE OK → DEBIT OK → SETTLE OK (3 entries) |
+| 2 | **BACKOFFICE**: Open Bets | Bet status is `won` or `lost` (random) |
+| 3 | If won: balance increased by payout. If lost: no refund | — |
 
-### TC-1.4: Custom (Reserve + Debit + Cancel)
+### TC-1.3: Reserve + Debit — `SIMULATOR`
 
 | # | Step | Expected |
 |---|------|----------|
-| 1 | Set: **Operation Type** = `Custom`, **Number of Operations** = `1`. Click **Run Simulation** | Activity log: RESERVE OK, DEBIT OK, CANCEL OK (3 entries) |
-| 2 | Check Backoffice > Bets | Bet status is `cancelled` |
+| 1 | Set **Operation Type** = `Reserve + Debit`, **Ops** = `1`. Click **Run Simulation** | RESERVE OK → DEBIT OK (2 entries) |
+| 2 | **BACKOFFICE**: Open Bets | Bet status is `debited` |
+
+### TC-1.4: Cancel (Refund) — `SIMULATOR`
+
+| # | Step | Expected |
+|---|------|----------|
+| 1 | Set **Operation Type** = `Custom`, **Ops** = `1`. Click **Run Simulation** | RESERVE OK → DEBIT OK → CANCEL OK (3 entries) |
+| 2 | **BACKOFFICE**: Open Bets | Bet status is `cancelled` |
 | 3 | Player balance restored (stake refunded) | — |
 
-### TC-1.5: Multiple Operations
+### TC-1.5: Batch Operations — `SIMULATOR`
 
 | # | Step | Expected |
 |---|------|----------|
-| 1 | Set: **Player** = `Maria Lopez (player-002)`, **Event** = `Random`, **Operation Type** = `Full Flow`, **Number of Operations** = `5`, **Delay** = `500`. Click **Run Simulation** | Activity log fills with 15 entries (5 x 3 steps). Progress bar advances to 100% |
-| 2 | Results summary shows breakdown by type (reserve, debit, settle) | Counts correct |
-| 3 | Check Backoffice > Bets | 5 new bets visible |
+| 1 | Set **Player** = `Maria Lopez (player-002)`, **Event** = `Random`, **Operation Type** = `Full Flow`, **Ops** = `5`, **Delay** = `500`. Click **Run Simulation** | 15 entries (5 x 3 steps). Progress bar to 100% |
+| 2 | Results summary shows breakdown by type | Counts correct |
+| 3 | **BACKOFFICE**: Open Bets | 5 new bets visible |
 
-### TC-1.6: Out-of-Order Settle (via QA Tests)
+### TC-1.6: Out-of-Order Settle — `QA TESTS`
 
 | # | Step | Expected |
 |---|------|----------|
-| 1 | Go to **QA Tests** tab, run **OP-6: Out-of-Order Settle** | Test reserves then settles directly (skips debit). Should show PASSED |
+| 1 | Run **OP-6: Out-of-Order Settle** | PASSED — reserves then settles directly (skips debit) |
 
 ---
 
-## 2. Idempotency (Stripe Pattern)
+## 2. Idempotency (Stripe Pattern) — `QA TESTS`
 
-> These tests require sending the exact same reserveId twice with controlled payloads. Use the **QA Tests** tab (`http://localhost:3003/qa`).
+> These tests require sending the exact same reserveId twice with controlled payloads. Only testable via QA Tests tab.
 
-### TC-2.1: Idempotent Replay
-
-| # | Step | Expected |
+| # | Test | Expected |
 |---|------|----------|
-| 1 | Go to **QA Tests** tab, run **IDEM-1: Idempotent Replay** | PASSED: "Replay returned identical cached response" |
-
-### TC-2.2: Fingerprint Mismatch
-
-| # | Step | Expected |
-|---|------|----------|
-| 1 | Run **IDEM-2: Fingerprint Mismatch** | PASSED: "Fingerprint mismatch correctly returned 422" |
-
-### TC-2.3: Debit Replay
-
-| # | Step | Expected |
-|---|------|----------|
-| 1 | Run **IDEM-3: Debit Replay** | PASSED: "Debit replay returned cached response" |
+| 1 | Run **IDEM-1: Idempotent Replay** | PASSED — replay returned identical cached response |
+| 2 | Run **IDEM-2: Fingerprint Mismatch** | PASSED — same reserveId with different params returns 422 |
+| 3 | Run **IDEM-3: Debit Replay** | PASSED — debit sent twice only processes once |
 
 ---
 
 ## 3. Risk Engine Policies
 
-> Use the **QA Tests** tab for precise stake/payout control. The Simulator uses random stakes so it's harder to test exact thresholds.
+### TC-3.1: MAX_STAKE per Risk Level — `QA TESTS`
 
-### TC-3.1: MAX_STAKE per Risk Level
+| # | Test | Expected |
+|---|------|----------|
+| 1 | Run **RISK-1: MAX_STAKE LOW ($1,000)** | PASSED — $1,001 for player-001 rejected |
+| 2 | Run **RISK-2: MAX_STAKE MEDIUM ($500)** | PASSED — $501 for player-003 rejected |
+| 3 | Run **RISK-3: MAX_STAKE HIGH ($200)** | PASSED — $201 for player-004 rejected |
+| 4 | Run **RISK-4: MAX_STAKE Within Limit** | PASSED — $100 for player-001 accepted |
+
+### TC-3.2: LIVE_BET_LIMIT — `QA TESTS` + `SIMULATOR`
+
+| # | Step | Where | Expected |
+|---|------|-------|----------|
+| 1 | Run **RISK-5: Live Bet Limit** | QA TESTS | PASSED — $501 live bet for LOW rejected (limit $500) |
+| 2 | Set **Player** = `Carlos Mendez`, **Event** = `Man City vs Liverpool (evt-002)` (live), **Operation Type** = `Reserve Only`. Run | SIMULATOR | RESERVE OK (random stake under $500) |
+
+### TC-3.3: MAX_PAYOUT — `QA TESTS`
+
+| # | Test | Expected |
+|---|------|----------|
+| 1 | Run **RISK-6: Max Payout** | PASSED — payout $50,001 for LOW rejected (limit $50,000) |
+
+### TC-3.4: BLOCKED Player — `SIMULATOR` + `QA TESTS`
+
+| # | Step | Where | Expected |
+|---|------|-------|----------|
+| 1 | Set **Player** = `Diego Torres (player-005)`, **Reserve Only**. Run | SIMULATOR | RESERVE FAIL |
+| 2 | Run **AF-3: Blocked Player Rejected** | QA TESTS | PASSED |
+
+### TC-3.5: Signal Recording — `QA TESTS` + `BACKOFFICE`
+
+| # | Step | Where | Expected |
+|---|------|-------|----------|
+| 1 | Run **RISK-7: Signals Recorded** | QA TESTS | PASSED — signals endpoint returns entries |
+| 2 | Open `http://localhost:3002/signals` | BACKOFFICE | Signals visible with code, severity, player name |
+
+### TC-3.6: VELOCITY (Bets per Minute) — `SIMULATOR`
 
 | # | Step | Expected |
 |---|------|----------|
-| 1 | QA Tests > **RISK-1: MAX_STAKE LOW ($1,000)** — sends $1,001 for player-001 | PASSED: rejected |
-| 2 | QA Tests > **RISK-2: MAX_STAKE MEDIUM ($500)** — sends $501 for player-003 | PASSED: rejected |
-| 3 | QA Tests > **RISK-3: MAX_STAKE HIGH ($200)** — sends $201 for player-004 | PASSED: rejected |
-| 4 | QA Tests > **RISK-4: MAX_STAKE Within Limit** — sends $100 for player-001 | PASSED: accepted |
+| 1 | Set **Player** = `Carlos Mendez (player-001)`, **Event** = `Random`, **Operation Type** = `Reserve Only`, **Ops** = `20`, **Delay** = `0`. Click **Run Simulation** | First 15 accepted, 16th+ rejected with VELOCITY (limit 15/min for LOW) |
+| 2 | Check Activity Log | Early = OK, later = FAIL |
 
-### TC-3.2: LIVE_BET_LIMIT
+### TC-3.7: TOTAL_EXPOSURE — `SIMULATOR`
 
 | # | Step | Expected |
 |---|------|----------|
-| 1 | QA Tests > **RISK-5: Live Bet Limit** — sends $501 live bet for player-001 (limit $500) | PASSED: rejected |
-| 2 | To test manually: Simulator > **Player** = `Carlos Mendez`, **Event** = `Man City vs Liverpool (evt-002)` (live event), run Reserve Only. Random stake under $500 should be accepted | RESERVE OK |
-
-### TC-3.3: MAX_PAYOUT
-
-| # | Step | Expected |
-|---|------|----------|
-| 1 | QA Tests > **RISK-6: Max Payout** — sends potentialPayout $50,001 for player-001 (limit $50,000) | PASSED: rejected |
-
-### TC-3.4: BLOCKED Player
-
-| # | Step | Expected |
-|---|------|----------|
-| 1 | Simulator > **Player** = `Diego Torres (player-005)`, any event, **Reserve Only**, click **Run Simulation** | RESERVE FAIL in activity log |
-| 2 | QA Tests > **AF-3: Blocked Player Rejected** | PASSED |
-
-### TC-3.5: Signal Recording
-
-| # | Step | Expected |
-|---|------|----------|
-| 1 | QA Tests > **RISK-7: Signals Recorded** | PASSED: signals endpoint returns entries |
-| 2 | Check Backoffice > Signals (`http://localhost:3002/signals`) | Signals visible with code, severity, player name |
-
-### TC-3.6: VELOCITY Policy (Bets per Minute)
-
-| # | Step | Expected |
-|---|------|----------|
-| 1 | Simulator > **Player** = `Carlos Mendez (player-001)`, **Event** = `Random`, **Operation Type** = `Reserve Only`, **Number of Operations** = `20`, **Delay** = `0`. Click **Run Simulation** | First 15 bets accepted, 16th+ rejected with VELOCITY signal (limit 15/min for LOW) |
-| 2 | Check Activity Log | Early entries show OK, later entries show FAIL |
-
-### TC-3.7: TOTAL_EXPOSURE Policy
-
-| # | Step | Expected |
-|---|------|----------|
-| 1 | After `pnpm db:reset`, Simulator > **Player** = `Carlos Mendez (player-001)` (balance $5,000, LOW exposure limit $10,000). **Reserve Only**, **Number of Operations** = `50`, **Delay** = `0`. Click **Run Simulation** | Bets accepted until total active exposure exceeds $10,000, then rejected |
-| 2 | Check Activity Log for FAIL entries | Should show TOTAL_EXPOSURE rejection reason |
+| 1 | Run `pnpm db:reset` first. Set **Player** = `Carlos Mendez (player-001)`, **Reserve Only**, **Ops** = `50`, **Delay** = `0`. Run | Bets accepted until total exposure > $10,000, then TOTAL_EXPOSURE rejection |
 
 ---
 
-## 4. Sports App (http://localhost:3000)
+## 4. Sports App — `SPORTS`
+
+> All tests in this section use `http://localhost:3000`
 
 ### TC-4.1: Home Page — Events Grid
 
 | # | Check | Expected |
 |---|-------|----------|
 | 1 | Navigate to `http://localhost:3000` | Events grid loads with 5 seeded events |
-| 2 | Events show team names, status badge (upcoming/live), start time | Visible and correctly formatted |
-| 3 | Live events have distinct badge (e.g., red "LIVE") | Man City vs Liverpool, Inter Miami vs LA Galaxy show live |
-| 4 | Clicking an event navigates to `/match/[id]` | Match detail page loads |
+| 2 | Events show team names, status badge (upcoming/live), start time | Correctly formatted |
+| 3 | Live events have distinct badge (red "LIVE") | Man City vs Liverpool, Inter Miami vs LA Galaxy |
+| 4 | Click an event | Navigates to `/match/[id]` |
 
 ### TC-4.2: Match Detail & Bet Slip
 
-| # | Check | Expected |
-|---|-------|----------|
-| 1 | Click "Real Madrid vs Barcelona" on home page | Match detail shows event name, teams, markets (Match Winner, Over/Under 2.5, Both Teams Score), selections with odds |
-| 2 | Click a selection (e.g., "Real Madrid" at 2.10) | Selection appears in bet slip |
-| 3 | Enter stake amount (e.g., 50) | Potential payout calculated = $50 x 2.10 = $105.00 |
-| 4 | Select player from dropdown, click "Place Bet" | Reserve sent to gateway, success/rejection feedback shown |
+| # | Step | Expected |
+|---|------|----------|
+| 1 | Click "Real Madrid vs Barcelona" | Markets shown: Match Winner, Over/Under 2.5, Both Teams Score |
+| 2 | Click a selection (e.g., "Real Madrid" at 2.10) | Appears in bet slip |
+| 3 | Enter stake = `50` | Potential payout = $105.00 |
+| 4 | Select player, click "Place Bet" | Success/rejection feedback shown |
+| 5 | **BACKOFFICE**: Open Bets | Same bet visible with matching reserve ID |
 
 ### TC-4.3: Account Page
 
@@ -210,220 +235,225 @@ Test all 4 provider operations using the Simulator operation types.
 |---|-------|----------|
 | 1 | Navigate to `http://localhost:3000/account` | Player selector visible |
 | 2 | Select "Carlos Mendez" | Balance displayed (e.g., $5,000.00) |
-| 3 | Bet history table shows placed bets | Status, stake, payout, date columns |
-| 4 | After placing new bets via Simulator, refresh account page | New bets appear in history |
+| 3 | Bet history table | Status, stake, payout, date columns |
 
 ### TC-4.4: Event Filters
 
 | # | Check | Expected |
 |---|-------|----------|
-| 1 | Filter by "live" events | Only 2 events shown: Man City vs Liverpool, Inter Miami vs LA Galaxy |
-| 2 | Filter by "upcoming" events | Only 3 events shown |
-| 3 | Clear filter | All 5 events shown |
+| 1 | Filter by "live" | 2 events: Man City vs Liverpool, Inter Miami vs LA Galaxy |
+| 2 | Filter by "upcoming" | 3 events |
+| 3 | Clear filter | All 5 events |
 
 ---
 
-## 5. Backoffice App (http://localhost:3002)
+## 5. Backoffice App — `BACKOFFICE`
+
+> All tests in this section use `http://localhost:3002`
 
 ### TC-5.1: Dashboard
 
 | # | Check | Expected |
 |---|-------|----------|
-| 1 | Navigate to `http://localhost:3002` | Dashboard loads with KPI cards |
-| 2 | KPI cards show: total bets, total players (5), active alerts, total volume | Correct numbers matching DB |
-| 3 | Recent bets table visible | Shows latest bets with status badges |
-| 4 | Recent alerts/signals visible | Shows latest risk signals |
+| 1 | Navigate to `http://localhost:3002` | Dashboard with KPI cards |
+| 2 | KPI cards: total bets, total players (5), active alerts, total volume | Correct numbers |
+| 3 | Recent bets table | Latest bets with status badges |
+| 4 | Recent alerts/signals | Latest risk signals |
 
 ### TC-5.2: Players Page
 
 | # | Check | Expected |
 |---|-------|----------|
-| 1 | Navigate to `http://localhost:3002/players` | List of 5 seeded players |
-| 2 | Columns: Name, External ID, Balance, Risk Level, Risk Score | All populated correctly |
+| 1 | Navigate to `http://localhost:3002/players` | 5 seeded players listed |
+| 2 | Columns: Name, External ID, Balance, Risk Level, Risk Score | All populated |
 | 3 | Risk level badges color-coded (LOW=green, MEDIUM=yellow, HIGH=red, BLOCKED=dark) | — |
-| 4 | Click "Carlos Mendez" or "View" button | Navigates to `/players/player-001` |
+| 4 | Click a player | Navigates to player detail |
 
 ### TC-5.3: Player Detail
 
 | # | Check | Expected |
 |---|-------|----------|
-| 1 | On player detail page: name, external_id, balance, risk level badge, risk score gauge | All fields visible |
-| 2 | "Recent Bets" section | Lists bets for this player only |
-| 3 | "Risk Signals" section | Lists signals for this player (or "No risk signals recorded." if none) |
+| 1 | Name, external_id, balance, risk level badge, risk score | All visible |
+| 2 | "Recent Bets" section | Bets for this player only |
+| 3 | "Risk Signals" section | Signals or "No risk signals recorded." |
 
 ### TC-5.4: Bets Page
 
 | # | Check | Expected |
 |---|-------|----------|
 | 1 | Navigate to `http://localhost:3002/bets` | All bets listed |
-| 2 | Columns: Reserve ID, Player, Stake, Payout, Status, Date | Visible and correct |
+| 2 | Columns: Reserve ID, Player, Stake, Payout, Status, Date | Correct |
 | 3 | Status badges: reserved (blue), debited (yellow), won (green), lost (red), cancelled (gray) | Color-coded |
 
 ### TC-5.5: Rules Page
 
 | # | Check | Expected |
 |---|-------|----------|
-| 1 | Navigate to `http://localhost:3002/rules` | Risk rules listed, grouped by policy code |
-| 2 | 20 rules visible with columns: Code, Name, Risk Level, Value, Active | — |
-| 3 | Verify thresholds: MAX_STAKE LOW=$1,000, MEDIUM=$500, HIGH=$200 | Matches seed data table below |
+| 1 | Navigate to `http://localhost:3002/rules` | Rules grouped by policy code |
+| 2 | 20 rules with columns: Code, Name, Risk Level, Value, Active | — |
+| 3 | Verify: MAX_STAKE LOW=$1,000, MEDIUM=$500, HIGH=$200 | Matches seed data |
 
 ### TC-5.6: Signals Page
 
 | # | Check | Expected |
 |---|-------|----------|
-| 1 | Navigate to `http://localhost:3002/signals` | Risk signals listed (may be empty on fresh DB) |
-| 2 | After running QA tests or triggering rejections in Simulator | Signals appear with code, severity, player name, bet reserve ID, details |
+| 1 | Navigate to `http://localhost:3002/signals` | Signals listed (may be empty on fresh DB) |
+| 2 | After triggering rejections via Simulator or QA Tests | Signals appear with code, severity, player, details |
 
 ### TC-5.7: Sidebar Navigation
 
 | # | Check | Expected |
 |---|-------|----------|
-| 1 | Sidebar shows links: Dashboard, Players, Bets, Risk Rules, Signals | All visible |
-| 2 | Clicking each link navigates to the correct page | — |
-| 3 | Active link is highlighted with accent color | — |
+| 1 | Links: Dashboard, Players, Bets, Risk Rules, Signals | All visible |
+| 2 | Clicking each navigates correctly | — |
+| 3 | Active link highlighted | — |
 
 ---
 
-## 6. Simulator App (http://localhost:3003)
+## 6. Simulator App — `SIMULATOR`
 
-### TC-6.1: Simulator Tab
+> All tests in this section use `http://localhost:3003`
+
+### TC-6.1: Configuration Form
 
 | # | Check | Expected |
 |---|-------|----------|
-| 1 | Navigate to `http://localhost:3003` | Simulator tab active, control panel loads |
-| 2 | Configuration form shows: Gateway URL, Source Name, Player (dropdown with names), Event (dropdown with names + Random option), Operation Type (4 radio buttons), Number of Operations, Delay | All fields visible and functional |
-| 3 | Player dropdown shows: `Carlos Mendez (player-001)`, `Maria Lopez (player-002)`, etc. | Names with IDs |
-| 4 | Event dropdown shows: `Random`, `Real Madrid vs Barcelona (evt-001)`, `Man City vs Liverpool (evt-002)`, etc. | Names with IDs |
+| 1 | Navigate to `http://localhost:3003` | Simulator tab active |
+| 2 | Form fields: Gateway URL, Source Name, Player dropdown, Event dropdown, Operation Type (4 radio buttons), Number of Operations, Delay | All visible |
+| 3 | Player dropdown: `Carlos Mendez (player-001)`, `Maria Lopez (player-002)`, etc. | Names with IDs |
+| 4 | Event dropdown: `Random`, `Real Madrid vs Barcelona (evt-001)`, etc. | Names with IDs |
+| 5 | Click **Show Advanced Options** | Stake, Odds, Reserve ID fields + Replay Last button |
 
 ### TC-6.2: Single Operation
 
 | # | Step | Expected |
 |---|------|----------|
-| 1 | Set: **Player** = `Carlos Mendez (player-001)`, **Event** = `Real Madrid vs Barcelona (evt-001)`, **Operation Type** = `Reserve Only`, **Ops** = `1`. Click **Run Simulation** | Activity log shows 1 entry: RESERVE with OK/FAIL, response time in ms |
-| 2 | Results summary appears: Total Ops = 1, Successful = 1 (or 0 if rejected), Avg Response time | Correct counts |
+| 1 | Set **Player** = `Carlos Mendez`, **Event** = any, **Operation Type** = `Reserve Only`, **Ops** = `1`. Click **Run Simulation** | 1 entry in activity log: RESERVE OK/FAIL + response time |
+| 2 | Results summary: Total Ops = 1, Successful/Failed count, Avg Response time | Correct |
 
 ### TC-6.3: Batch Operations
 
 | # | Step | Expected |
 |---|------|----------|
-| 1 | Set: **Player** = `Maria Lopez (player-002)`, **Event** = `Random`, **Operation Type** = `Full Flow`, **Ops** = `10`, **Delay** = `200`. Click **Run Simulation** | Progress bar advances. Activity log fills with 30 entries (10 x 3 steps). Status shows "running" then "completed" |
-| 2 | Results summary: breakdown by type (reserve, debit, settle) | Totals match |
-| 3 | Click **Clear** to reset the log | Log cleared, status back to idle |
+| 1 | Set **Player** = `Maria Lopez`, **Event** = `Random`, **Operation Type** = `Full Flow`, **Ops** = `10`, **Delay** = `200`. Run | 30 entries (10 x 3 steps). Progress bar to 100% |
+| 2 | Results summary breakdown by type | Totals match |
+| 3 | Click **Clear** | Log cleared, status back to idle |
 
 ### TC-6.4: QA Tests Tab
 
 | # | Step | Expected |
 |---|------|----------|
-| 1 | Click **QA Tests** in the header navigation | QA Test Runner page loads |
-| 2 | 4 test groups visible: Auto-Fail Conditions (3), Provider Operations (7), Idempotency (3), Risk Engine (8) | 18 total tests |
-| 3 | Click **Run All** | All tests execute sequentially. Progress bar shows passed/failed. Each test shows green check or red X |
-| 4 | Click individual **Play** button on any test | Only that test runs |
-| 5 | Click **Run** on a group header | All tests in that group run |
-| 6 | Click **Reset** | All test states cleared |
+| 1 | Click **QA Tests** in header | QA Test Runner loads |
+| 2 | 4 groups: Auto-Fail (3), Provider Operations (7), Idempotency (3), Risk Engine (8) | 18 total tests |
+| 3 | Click **Run All** | All tests run sequentially. Green checks / red X for each |
+| 4 | Click **Play** on individual test | Only that test runs |
+| 5 | Click **Run** on group header | All tests in group run |
+| 6 | Click **Reset** | All states cleared |
 
 ---
 
 ## 7. Cross-App Data Consistency
 
-### TC-7.1: Bet Placed in Sports → Visible in Backoffice
+### TC-7.1: Bet in Sports → Visible in Backoffice
 
-| # | Step | Expected |
-|---|------|----------|
-| 1 | In Sports app (`http://localhost:3000`), click an event, select a market, enter stake, place bet | Bet accepted |
-| 2 | Open Backoffice > Bets (`http://localhost:3002/bets`) | Same bet appears with matching reserve ID, stake, status |
-| 3 | Open Backoffice > Dashboard | Bet count incremented |
+| # | Step | Where | Expected |
+|---|------|-------|----------|
+| 1 | Click an event, select a market, enter stake, place bet | SPORTS | Bet accepted |
+| 2 | Open `http://localhost:3002/bets` | BACKOFFICE | Same bet with matching reserve ID, stake, status |
+| 3 | Open Dashboard | BACKOFFICE | Bet count incremented |
 
-### TC-7.2: Simulation Activity → Visible in Backoffice
+### TC-7.2: Simulation → Visible in Backoffice
 
-| # | Step | Expected |
-|---|------|----------|
-| 1 | In Simulator, run `Full Flow` with **Ops** = `5` for `Maria Lopez (player-002)` | 5 bets generated |
-| 2 | Open Backoffice > Dashboard | KPIs updated (total bets, volume) |
-| 3 | Open Backoffice > Players > Maria Lopez | Balance changed, bets visible in player detail |
-| 4 | If any bets were rejected, check Backoffice > Signals | Risk signals visible |
+| # | Step | Where | Expected |
+|---|------|-------|----------|
+| 1 | Run `Full Flow` with **Ops** = `5` for `Maria Lopez (player-002)` | SIMULATOR | 5 bets generated |
+| 2 | Open Dashboard | BACKOFFICE | KPIs updated (total bets, volume) |
+| 3 | Open Players > Maria Lopez | BACKOFFICE | Balance changed, bets visible |
+| 4 | If any rejected, check Signals | BACKOFFICE | Risk signals visible |
 
-### TC-7.3: Balance Consistency Across Apps
+### TC-7.3: Balance Consistency
 
-| # | Step | Expected |
-|---|------|----------|
-| 1 | Note Carlos Mendez balance in Sports > Account (`http://localhost:3000/account`) | e.g., $5,000.00 |
-| 2 | Note same balance in Backoffice > Players (`http://localhost:3002/players`) | Same value |
-| 3 | In Simulator, place a bet for Carlos Mendez (Reserve Only, 1 op) | Balance changes |
-| 4 | Refresh both Sports Account and Backoffice Players pages | Both show identical updated balance |
+| # | Step | Where | Expected |
+|---|------|-------|----------|
+| 1 | Note Carlos Mendez balance | SPORTS (`/account`) | e.g., $5,000.00 |
+| 2 | Note same balance | BACKOFFICE (`/players`) | Same value |
+| 3 | Place a bet for Carlos Mendez (Reserve Only, 1 op) | SIMULATOR | Balance changes |
+| 4 | Refresh both pages | SPORTS + BACKOFFICE | Both show identical updated balance |
 
 ---
 
 ## 8. Transactions Ledger (Audit Trail)
 
-### TC-8.1: Ledger Endpoint
+### TC-8.1: Ledger Endpoint — `QA TESTS` + `BROWSER`
 
-| # | Step | Expected |
-|---|------|----------|
-| 1 | QA Tests > **RISK-8: Transactions Ledger** | PASSED: "Transactions ledger has N entries" |
-| 2 | Or open `http://localhost:3001/api/transactions` in browser | JSON array with entries containing: idempotencyKey, type, amount, balanceAfter, playerName, createdAt |
+| # | Step | Where | Expected |
+|---|------|-------|----------|
+| 1 | Run **RISK-8: Transactions Ledger** | QA TESTS | PASSED — "Transactions ledger has N entries" |
+| 2 | Open `http://localhost:3001/api/transactions` | BROWSER | JSON array: idempotencyKey, type, amount, balanceAfter, createdAt |
 
-### TC-8.2: Full Lifecycle in Ledger
+### TC-8.2: Full Lifecycle — `SIMULATOR` + `BROWSER`
 
-| # | Step | Expected |
-|---|------|----------|
-| 1 | In Simulator, set **Player** = `Carlos Mendez`, **Operation Type** = `Full Flow`, **Ops** = `1`. Run | RESERVE OK, DEBIT OK, SETTLE OK |
-| 2 | Open `http://localhost:3001/api/transactions` | Entries include: `reserve` (negative amount), `settle_win` (positive) or `settle_loss` (zero) |
-| 3 | `balanceAfter` on each entry matches the actual balance at that point | Consistent audit trail |
+| # | Step | Where | Expected |
+|---|------|-------|----------|
+| 1 | Set **Player** = `Carlos Mendez`, **Operation Type** = `Full Flow`, **Ops** = `1`. Run | SIMULATOR | RESERVE OK → DEBIT OK → SETTLE OK |
+| 2 | Open `http://localhost:3001/api/transactions` | BROWSER | `reserve` (-stake), `settle_win` (+payout) or `settle_loss` (0) |
+| 3 | `balanceAfter` on each entry matches actual balance | — | Consistent audit trail |
 
-### TC-8.3: Cancel in Ledger
+### TC-8.3: Cancel — `SIMULATOR` + `BROWSER`
 
-| # | Step | Expected |
-|---|------|----------|
-| 1 | In Simulator, set **Operation Type** = `Custom` (reserve + debit + cancel), **Ops** = `1`. Run | RESERVE OK, DEBIT OK, CANCEL OK |
-| 2 | Open `http://localhost:3001/api/transactions` | Entries include: `reserve` (-stake), `cancel` (+stake) |
-| 3 | Net effect: `balanceAfter` on cancel entry = `balanceAfter` before the reserve | Balance fully restored |
+| # | Step | Where | Expected |
+|---|------|-------|----------|
+| 1 | Set **Operation Type** = `Custom`, **Ops** = `1`. Run | SIMULATOR | RESERVE OK → DEBIT OK → CANCEL OK |
+| 2 | Open `http://localhost:3001/api/transactions` | BROWSER | `reserve` (-stake), `cancel` (+stake) |
+| 3 | Net effect: balance fully restored | — | `balanceAfter` on cancel = before reserve |
 
 ---
 
-## 9. Gateway API Health & Infrastructure
+## 9. Infrastructure — `TERMINAL`
 
 ### TC-9.1: Health Check
 
 | # | Step | Expected |
 |---|------|----------|
-| 1 | QA Tests > **OP-7: Health Check** | PASSED: "Gateway healthy" |
-| 2 | Or open `http://localhost:3001/health` in browser | 200 OK |
+| 1 | **QA TESTS**: Run **OP-7: Health Check** | PASSED |
+| 2 | **BROWSER**: Open `http://localhost:3001/health` | 200 OK |
 
 ### TC-9.2: Docker Services
 
 | # | Step | Expected |
 |---|------|----------|
-| 1 | Run `pnpm status` in terminal | All 5 services show green (Running) |
+| 1 | Run `make status` | All services green |
 | 2 | Run `docker ps` | 5 containers: gannar-postgres, gannar-gateway, gannar-sports, gannar-backoffice, gannar-simulator |
-| 3 | Run `docker logs gannar-db-init` | Contains "Seed completed successfully" |
+| 3 | Run `docker logs gannar-db-init` | "Seed completed successfully" |
 
 ### TC-9.3: Database Reset & Re-seed
 
 | # | Step | Expected |
 |---|------|----------|
-| 1 | Run `pnpm db:reset` | Output: "Database reset", "migrations applied", "Seed completed successfully" |
-| 2 | Verify in Backoffice > Players | 5 players with original balances ($5,000, $12,000, $800, $25,000, $100) |
-| 3 | Verify in Backoffice > Bets | Empty (no bets after reset) |
+| 1 | Run `pnpm db:reset` | "Database reset", "migrations applied", "Seed completed" |
+| 2 | **BACKOFFICE**: Open Players | 5 players with original balances |
+| 3 | **BACKOFFICE**: Open Bets | Empty (no bets after reset) |
 
 ---
 
 ## 10. Visual & UX Checklist
 
-| # | Check | Expected |
-|---|-------|----------|
-| 1 | All 3 apps use dark theme (#0B1426 background) | Consistent GANNAR branding |
-| 2 | Montserrat font loads correctly | Check via browser DevTools > Computed styles |
-| 3 | Tailwind CSS styles applied (not unstyled HTML) | Visual inspection — cards, badges, tables styled |
-| 4 | Responsive layout on mobile viewport (375px) | No horizontal scroll, elements stack |
-| 5 | Lucide icons render correctly | Icons visible in sidebar, buttons, badges |
-| 6 | No console errors in browser DevTools | Clean console (no red errors) |
-| 7 | Simulator header shows "Simulator" and "QA Tests" navigation tabs | Both tabs functional |
+| # | Check | Where | Expected |
+|---|-------|-------|----------|
+| 1 | Dark theme (#0B1426 background) | ALL APPS | Consistent GANNAR branding |
+| 2 | Montserrat font loads | ALL APPS | Check via DevTools > Computed styles |
+| 3 | Tailwind CSS styles applied | ALL APPS | Cards, badges, tables styled (not unstyled HTML) |
+| 4 | Responsive layout (375px viewport) | ALL APPS | No horizontal scroll, elements stack |
+| 5 | Lucide icons render | ALL APPS | Icons in sidebar, buttons, badges |
+| 6 | No console errors | ALL APPS | Clean console (no red errors) |
+| 7 | Nav tabs: "Simulator" and "QA Tests" | SIMULATOR | Both tabs functional |
 
 ---
 
 ## Quick Reference — Seed Data
 
 **Players:**
+
 | External ID | Name | Balance | Risk Level | Risk Score |
 |-------------|------|---------|-----------|------------|
 | player-001 | Carlos Mendez | $5,000 | LOW | 0 |
@@ -433,6 +463,7 @@ Test all 4 provider operations using the Simulator operation types.
 | player-005 | Diego Torres | $100 | BLOCKED | 90 |
 
 **Risk Rule Limits:**
+
 | Policy | LOW | MEDIUM | HIGH |
 |--------|-----|--------|------|
 | MAX_STAKE | $1,000 | $500 | $200 |
@@ -443,6 +474,7 @@ Test all 4 provider operations using the Simulator operation types.
 | MAX_LIVE_STAKE | $500 | $200 | $50 |
 
 **Events:**
+
 | External ID | Name | Status |
 |-------------|------|--------|
 | evt-001 | Real Madrid vs Barcelona | upcoming |
@@ -452,9 +484,26 @@ Test all 4 provider operations using the Simulator operation types.
 | evt-005 | Inter Miami vs LA Galaxy | **live** |
 
 **Simulator Operation Types:**
+
 | Type | Steps Executed |
 |------|---------------|
 | Full Flow | reserve → debit → settle (win/loss random) |
 | Reserve Only | reserve |
 | Reserve + Debit | reserve → debit |
 | Custom | reserve → debit → cancel |
+
+**Make Commands:**
+
+| Command | Description |
+|---------|-------------|
+| `make up` | Build and start all Docker services |
+| `make down` | Stop all services |
+| `make restart` | Down + rebuild + up |
+| `make rebuild` | Rebuild from scratch (no cache) |
+| `make status` | Check service health |
+| `make logs` | Tail container logs |
+| `make clean` | Nuke volumes + rebuild (resets DB) |
+| `make dev:sports` | Run sports locally with hot-reload |
+| `make dev:backoffice` | Run backoffice locally with hot-reload |
+| `make dev:simulator` | Run simulator locally with hot-reload |
+| `make dev:gateway` | Run gateway locally with hot-reload |

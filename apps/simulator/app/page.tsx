@@ -18,13 +18,13 @@ import {
 /*  Types                                                                     */
 /* -------------------------------------------------------------------------- */
 
-type OperationType = "full-flow" | "reserve-only" | "reserve-debit" | "custom";
+type OperationType = "full-flow" | "reserve-only" | "reserve-debit" | "reserve-cashout" | "custom";
 type SimulationStatus = "idle" | "running" | "completed" | "error";
 
 interface LogEntry {
   id: string;
   timestamp: string;
-  type: "reserve" | "debit" | "settle" | "cancel";
+  type: "reserve" | "debit" | "settle" | "cancel" | "cashout";
   playerId: string;
   reserveId: string;
   success: boolean;
@@ -64,6 +64,7 @@ const OP_TYPES: { value: OperationType; label: string }[] = [
   { value: "full-flow", label: "Full Flow" },
   { value: "reserve-only", label: "Reserve Only" },
   { value: "reserve-debit", label: "Reserve + Debit" },
+  { value: "reserve-cashout", label: "Reserve + Cash Out" },
   { value: "custom", label: "Custom" },
 ];
 
@@ -84,6 +85,8 @@ function getStepsForOp(opType: OperationType): LogEntry["type"][] {
       return ["reserve"];
     case "reserve-debit":
       return ["reserve", "debit"];
+    case "reserve-cashout":
+      return ["reserve", "cashout"];
     case "custom":
       return ["reserve", "debit", "cancel"];
   }
@@ -149,6 +152,10 @@ async function callGateway(
       break;
     case "cancel":
       path = "/api/cancel";
+      body = { source, reserveId, playerId };
+      break;
+    case "cashout":
+      path = "/api/cashout";
       body = { source, reserveId, playerId };
       break;
   }

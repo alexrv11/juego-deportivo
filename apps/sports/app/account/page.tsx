@@ -1,24 +1,50 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Trophy, Wallet, Loader2 } from "lucide-react";
-import { Card, Badge, Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@gannar/ui";
+import { ArrowLeft, Trophy, Wallet, Loader2, Banknote } from "lucide-react";
+import { Card, Badge, Button, Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@gannar/ui";
 import { useCurrentPlayer } from "../../hooks/use-player";
+import { useQueryClient } from "@tanstack/react-query";
+import { apiFetch } from "../../lib/api";
+import { queryKeys } from "../../lib/query-keys";
 
-const statusVariant: Record<string, "info" | "success" | "danger" | "neutral"> = {
+const statusVariant: Record<string, "info" | "success" | "danger" | "neutral" | "warning"> = {
   reserved: "info",
   debited: "info",
   won: "success",
   lost: "danger",
   cancelled: "neutral",
+  cashed_out: "warning",
   rejected: "danger",
 };
 
 export default function AccountPage() {
   const { data: player, isLoading } = useCurrentPlayer();
+  const queryClient = useQueryClient();
+  const [cashingOut, setCashingOut] = useState<string | null>(null);
 
   const balance = player ? parseFloat(player.balance) : 0;
   const bets = player?.bets ?? [];
+
+  async function handleCashOut(reserveId: string) {
+    setCashingOut(reserveId);
+    try {
+      await apiFetch("/cashout", {
+        method: "POST",
+        body: JSON.stringify({
+          source: "sports-app",
+          reserveId,
+          playerId: player?.externalId ?? "player-001",
+        }),
+      });
+      queryClient.invalidateQueries({ queryKey: queryKeys.players.detail(player?.externalId ?? "player-001") });
+    } catch {
+      // silently fail — UI will refresh
+    } finally {
+      setCashingOut(null);
+    }
+  }
 
   return (
     <div className="min-h-screen">
@@ -106,6 +132,7 @@ export default function AccountPage() {
                     <TableHead>Potential Payout</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Date</TableHead>
+                    <TableHead>Cash Out</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -118,11 +145,29 @@ export default function AccountPage() {
                       <TableCell>${parseFloat(bet.potentialPayout).toFixed(2)}</TableCell>
                       <TableCell>
                         <Badge variant={statusVariant[bet.status] ?? "neutral"}>
-                          {bet.status.charAt(0).toUpperCase() + bet.status.slice(1)}
+                          {bet.status === "cashed_out" ? "Cashed Out" : bet.status.charAt(0).toUpperCase() + bet.status.slice(1)}
                         </Badge>
                       </TableCell>
                       <TableCell>
                         {new Date(bet.createdAt).toLocaleDateString()}
+                      </TableCell>
+                      <TableCell>
+                        {bet.cashOutAmount ? (
+                          <Button
+                            size="sm"
+                            onClick={() => handleCashOut(bet.reserveId)}
+                            disabled={cashingOut === bet.reserveId}
+                          >
+                            {cashingOut === bet.reserveId ? (
+                              <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                            ) : (
+                              <Banknote className="h-3 w-3 mr-1" />
+                            )}
+                            ${bet.cashOutAmount.toFixed(2)}
+                          </Button>
+                        ) : (
+                          <span className="text-xs text-[var(--text-muted)]">—</span>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}

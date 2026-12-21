@@ -8,6 +8,7 @@ export interface PlayerBet {
   potentialPayout: string;
   status: string;
   createdAt: string;
+  cashOutAmount: number | null;
 }
 
 export interface PlayerData {

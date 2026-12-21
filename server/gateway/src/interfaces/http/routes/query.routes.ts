@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
+import { calculateCashOutAmount } from "../../../application/commands/cashout-bet.command";
 
 export function queryRoutes(pool: Pool) {
   return async function (app: FastifyInstance) {
@@ -115,7 +116,7 @@ export function queryRoutes(pool: Pool) {
 
       const player = playerRows[0];
 
-      const { rows: bets } = await pool.query(
+      const { rows: betsRaw } = await pool.query(
         `SELECT
           b.id,
           b.reserve_id AS "reserveId",
@@ -131,6 +132,13 @@ export function queryRoutes(pool: Pool) {
         LIMIT 20`,
         [player.id],
       );
+
+      const bets = betsRaw.map((b: Record<string, unknown>) => ({
+        ...b,
+        cashOutAmount: (b.status === "reserved" || b.status === "debited")
+          ? calculateCashOutAmount(parseFloat(b.stake as string), parseFloat(b.potentialPayout as string))
+          : null,
+      }));
 
       const { rows: signals } = await pool.query(
         `SELECT

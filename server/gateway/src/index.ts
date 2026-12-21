@@ -8,6 +8,7 @@ import { reserveRoute } from "./interfaces/http/routes/reserve.route";
 import { debitRoute } from "./interfaces/http/routes/debit.route";
 import { settleRoute } from "./interfaces/http/routes/settle.route";
 import { cancelRoute } from "./interfaces/http/routes/cancel.route";
+import { cashOutRoute } from "./interfaces/http/routes/cashout.route";
 import { healthRoute } from "./interfaces/http/routes/health.route";
 import { queryRoutes } from "./interfaces/http/routes/query.routes";
 import { errorHandler } from "./interfaces/http/middleware/error-handler";
@@ -55,6 +56,7 @@ async function start() {
   await app.register(debitRoute(container.confirmBetCommand), { prefix: "/api" });
   await app.register(settleRoute(container.settleBetCommand), { prefix: "/api" });
   await app.register(cancelRoute(container.cancelBetCommand), { prefix: "/api" });
+  await app.register(cashOutRoute(container.cashOutBetCommand), { prefix: "/api" });
 
   await app.listen({ port: PORT, host: "0.0.0.0" });
   app.log.info(`Gateway running on port ${PORT}`);

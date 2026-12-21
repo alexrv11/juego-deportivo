@@ -12,12 +12,13 @@ import {
 } from "@gannar/ui";
 import { useBets } from "../../hooks/use-bets";
 
-const statusVariant: Record<string, "info" | "success" | "danger" | "neutral"> = {
+const statusVariant: Record<string, "info" | "success" | "danger" | "neutral" | "warning"> = {
   reserved: "info",
   debited: "info",
   won: "success",
   lost: "danger",
   cancelled: "neutral",
+  cashed_out: "warning",
   rejected: "danger",
 };
 

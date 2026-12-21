@@ -4,6 +4,7 @@ export type BetStatus =
   | "won"
   | "lost"
   | "cancelled"
+  | "cashed_out"
   | "rejected";
 
 export interface Bet {

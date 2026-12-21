@@ -38,3 +38,9 @@ export const cancelSchema = z.object({
   reserveId: z.string().min(1),
   playerId: z.string().min(1),
 });
+
+export const cashOutSchema = z.object({
+  source: z.string().min(1),
+  reserveId: z.string().min(1),
+  playerId: z.string().min(1),
+});

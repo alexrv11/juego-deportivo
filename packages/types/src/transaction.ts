@@ -3,7 +3,8 @@ export type TransactionType =
   | "debit"
   | "settle_win"
   | "settle_loss"
-  | "cancel";
+  | "cancel"
+  | "cashout";
 
 export interface Transaction {
   id: string;

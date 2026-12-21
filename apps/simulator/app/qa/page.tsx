@@ -578,6 +578,34 @@ function buildTestGroups(): TestGroup[] {
             return { passed: false, message: "Transactions endpoint failed", details: JSON.stringify(r.data) };
           },
         },
+        {
+          id: "risk-9-cashout",
+          name: "RISK-9: Cash Out",
+          description: "Cash out an active bet — credits partial payout and sets status to cashed_out",
+          run: async (base) => {
+            const rid = uid();
+            const r1 = await gw(base, "/api/reserve", {
+              source: "qa-test", reserveId: rid, playerId: "player-002", currency: "USD",
+              stake: "100", potentialPayout: "250",
+              selections: [{ eventId: "evt-001", market: "Match Winner", odds: "2.50", isLive: false }],
+            });
+            if (!r1.ok) return { passed: false, message: "Reserve failed", details: JSON.stringify(r1.data) };
+
+            const co = await gw(base, "/api/cashout", { source: "qa-test", reserveId: rid, playerId: "player-002" });
+            if (!co.ok) return { passed: false, message: "Cash out request failed", details: JSON.stringify(co.data) };
+
+            const data = co.data as Record<string, unknown>;
+            if (data.status !== "cashed_out") {
+              return { passed: false, message: `Expected cashed_out, got ${data.status}`, details: JSON.stringify(data) };
+            }
+
+            const amount = data.cashOutAmount as number;
+            if (amount > 0 && amount < 250) {
+              return { passed: true, message: `Cash out $${amount.toFixed(2)} (stake $100, potential $250)`, details: JSON.stringify(data) };
+            }
+            return { passed: false, message: `Unexpected cash out amount: ${amount}`, details: JSON.stringify(data) };
+          },
+        },
       ],
     },
   ];
