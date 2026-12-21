@@ -8,10 +8,10 @@
     "type-check": "turbo type-check",
     "test": "turbo test",
     "test:e2e": "turbo test:e2e",
-    "db:migrate": "DATABASE_URL=postgres://gannar:gannar_dev@localhost:5433/gannar_risk pnpm --filter @gannar/db migrate",
+    "db:migrate": "pnpm --filter @gannar/db migrate",
     "db:generate": "pnpm --filter @gannar/db generate",
-    "db:seed": "DATABASE_URL=postgres://gannar:gannar_dev@localhost:5433/gannar_risk pnpm --filter @gannar/db seed",
-    "db:reset": "DATABASE_URL=postgres://gannar:gannar_dev@localhost:5433/gannar_risk pnpm --filter @gannar/db reset && pnpm db:migrate && pnpm db:seed",
+    "db:seed": "pnpm --filter @gannar/db seed",
+    "db:reset": "pnpm --filter @gannar/db reset && pnpm db:migrate && pnpm db:seed",
     "status": "sh scripts/status.sh",
     "up": "docker compose up -d --build && sleep 10 && sh scripts/status.sh"
   },
