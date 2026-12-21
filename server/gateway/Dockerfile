@@ -11,16 +11,16 @@ COPY packages/risk-engine/package.json ./packages/risk-engine/
 RUN pnpm install --frozen-lockfile || pnpm install
 
 FROM base AS build
-COPY --from=deps /app/node_modules ./node_modules
-COPY --from=deps /app/server/gateway/node_modules ./server/gateway/node_modules
+COPY --from=deps /app/ ./
+COPY tsconfig.json global.d.ts ./
 COPY packages/ ./packages/
 COPY server/gateway/ ./server/gateway/
 RUN cd server/gateway && pnpm run build
 
 FROM node:20-alpine AS runner
-WORKDIR /app
+WORKDIR /app/server/gateway
 COPY --from=build /app/server/gateway/dist ./dist
-COPY --from=build /app/node_modules ./node_modules
+COPY --from=deps /app/server/gateway/node_modules ./node_modules
 ENV NODE_ENV=production
 EXPOSE 3001
 CMD ["node", "dist/index.js"]

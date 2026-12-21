@@ -10,7 +10,9 @@
     "test:e2e": "turbo test:e2e",
     "db:migrate": "pnpm --filter @gannar/db migrate",
     "db:generate": "pnpm --filter @gannar/db generate",
-    "db:seed": "pnpm --filter @gannar/db seed"
+    "db:seed": "pnpm --filter @gannar/db seed",
+    "status": "sh scripts/status.sh",
+    "up": "docker compose up -d && sleep 10 && sh scripts/status.sh"
   },
   "packageManager": "pnpm@9.15.0",
   "engines": {
@@ -19,6 +21,6 @@
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
-    "turbo": "^2.0.0"
+    "turbo": "^2.11.17"
   }
 }

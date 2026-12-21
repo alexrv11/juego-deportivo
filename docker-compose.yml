@@ -3,7 +3,7 @@ services:
     image: postgres:16-alpine
     container_name: gannar-postgres
     ports:
-      - "5432:5432"
+      - "5433:5432"
     environment:
       POSTGRES_USER: gannar
       POSTGRES_PASSWORD: gannar_dev
@@ -15,6 +15,17 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+
+  db-init:
+    build:
+      context: .
+      dockerfile: packages/db/Dockerfile
+    container_name: gannar-db-init
+    environment:
+      DATABASE_URL: postgres://gannar:gannar_dev@postgres:5432/gannar_risk
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   gateway:
     build:
@@ -28,8 +39,50 @@ services:
       PORT: 3001
       NODE_ENV: development
     depends_on:
-      postgres:
-        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
+
+  sports:
+    build:
+      context: .
+      dockerfile: apps/Dockerfile
+      args:
+        APP_NAME: sports
+    container_name: gannar-sports
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_GATEWAY_URL: http://gateway:3001
+    depends_on:
+      - gateway
+
+  backoffice:
+    build:
+      context: .
+      dockerfile: apps/Dockerfile
+      args:
+        APP_NAME: backoffice
+    container_name: gannar-backoffice
+    ports:
+      - "3002:3002"
+    environment:
+      NEXT_PUBLIC_GATEWAY_URL: http://gateway:3001
+    depends_on:
+      - gateway
+
+  simulator:
+    build:
+      context: .
+      dockerfile: apps/Dockerfile
+      args:
+        APP_NAME: simulator
+    container_name: gannar-simulator
+    ports:
+      - "3003:3003"
+    environment:
+      NEXT_PUBLIC_GATEWAY_URL: http://gateway:3001
+    depends_on:
+      - gateway
 
 volumes:
   postgres_data:
