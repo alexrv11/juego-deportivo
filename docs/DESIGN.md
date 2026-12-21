@@ -22,7 +22,7 @@ Un proveedor de apuestas deportivas envía solicitudes de apuesta a nuestro serv
 
 ## Tech Stack
 
-### Frontend (alineado con el stack de GANNAR)
+### Frontend (alineado con el stack de CASHBET)
 
 | Tecnología | Uso |
 |------------|-----|
@@ -30,11 +30,11 @@ Un proveedor de apuestas deportivas envía solicitudes de apuesta a nuestro serv
 | **React 19** | UI del Player Front, Simulador y Back Office |
 | **TypeScript** | Tipado estricto en todo el proyecto |
 | **Tailwind CSS v4** | Estilos utilitarios con CSS variables, dark mode nativo |
-| **Montserrat** | Tipografía principal (variable font, igual que GANNAR) |
-| **Lucide React** | Iconos SVG consistentes con GANNAR |
+| **Montserrat** | Tipografía principal (variable font, igual que CASHBET) |
+| **Lucide React** | Iconos SVG consistentes con CASHBET |
 | **TanStack Query** | Cache y sincronización de estado del servidor |
 | **Recharts** | Gráficas de actividad y riesgo en el Back Office |
-| **Sanity CMS** | Gestión de contenido (opcional, como GANNAR) |
+| **Sanity CMS** | Gestión de contenido (opcional, como CASHBET) |
 
 ### Backend (Next.js API Routes + Fastify)
 
@@ -72,11 +72,11 @@ Justificación: PostgreSQL ofrece `SELECT ... FOR UPDATE`, constraints `CHECK (b
 | **Docker + Docker Compose** | Desarrollo local (PostgreSQL + Fastify) |
 | **GitHub** | Repositorio + CI/CD automático via Amplify |
 
-### Observabilidad (alineado con GANNAR)
+### Observabilidad (alineado con CASHBET)
 
 | Tecnología | Uso |
 |------------|-----|
-| **Sentry** | Error tracking + performance monitoring (free tier: 5K errors/mes). Mismo tool que GANNAR |
+| **Sentry** | Error tracking + performance monitoring (free tier: 5K errors/mes). Mismo tool que CASHBET |
 | **pino** | Logging estructurado de alto rendimiento (ya incluido en backend) |
 
 Sentry se integra nativamente con Next.js (`@sentry/nextjs`) y Fastify (`@sentry/node`). Captura errores, tracebacks, y métricas de performance automáticamente.
@@ -87,7 +87,7 @@ Sentry se integra nativamente con Next.js (`@sentry/nextjs`) y Fastify (`@sentry
 |------------|-----|
 | **Vitest** | Tests unitarios y de integración |
 | **Playwright** | Tests E2E (misma herramienta estándar para Next.js) |
-| **React Testing Library** | Tests de componentes (data-testid, como GANNAR) |
+| **React Testing Library** | Tests de componentes (data-testid, como CASHBET) |
 | **k6 (Grafana)** | Pruebas de carga: simular 1,000 req/s y medir p99 |
 | **Testcontainers** | PostgreSQL efímero para tests de integración |
 
@@ -663,7 +663,7 @@ CREATE INDEX idx_idempotency_source ON idempotency_keys(source);
 ## Estructura del Proyecto (Monorepo con Turborepo)
 
 ```
-gannar-risk/
+cashbet-risk/
 ├── apps/
 │   ├── sports/              ← Next.js — Player Front
 │   │   ├── app/
@@ -698,7 +698,7 @@ gannar-risk/
 │       └── package.json
 │
 ├── packages/
-│   ├── ui/                  ← Componentes compartidos (GANNAR design system)
+│   ├── ui/                  ← Componentes compartidos (CASHBET design system)
 │   │   ├── src/
 │   │   │   ├── button.tsx
 │   │   │   ├── card.tsx
@@ -706,7 +706,7 @@ gannar-risk/
 │   │   │   ├── badge.tsx
 │   │   │   ├── chart.tsx
 │   │   │   └── theme/
-│   │   │       ├── colors.ts      (palette GANNAR: #0f1328, etc.)
+│   │   │       ├── colors.ts      (palette CASHBET: #0f1328, etc.)
 │   │   │       ├── fonts.ts       (Montserrat config)
 │   │   │       └── tokens.ts      (spacing, radii, shadows)
 │   │   ├── tailwind.config.ts
@@ -781,9 +781,9 @@ gannar-risk/
 
 | App | Dominio | Audiencia | Contenido |
 |-----|---------|-----------|-----------|
-| **sports** | `sports.gannar-risk.com` | Jugadores | Partidos, cuotas, bet slip, saldo, historial |
-| **backoffice** | `admin.gannar-risk.com` | Operadores | Dashboard, jugadores, reglas, señales, auditoría |
-| **simulator** | `sim.gannar-risk.com` | QA / Demo | Configurar bots, generar carga, ver actividad |
+| **sports** | `sports.cashbet-risk.com` | Jugadores | Partidos, cuotas, bet slip, saldo, historial |
+| **backoffice** | `admin.cashbet-risk.com` | Operadores | Dashboard, jugadores, reglas, señales, auditoría |
+| **simulator** | `sim.cashbet-risk.com` | QA / Demo | Configurar bots, generar carga, ver actividad |
 
 Justificación de la separación:
 - **Seguridad**: Admin aislado del front de jugadores, dominio separado
@@ -795,10 +795,10 @@ Justificación de la separación:
 
 | Package | Qué contiene | Usado por |
 |---------|-------------|-----------|
-| `@gannar/ui` | Componentes, theme tokens, Montserrat, Lucide | sports, backoffice, simulator |
-| `@gannar/db` | Drizzle schema, connection pool, queries | backoffice, simulator, server |
-| `@gannar/risk-engine` | Señales, evaluador, score calculator | server (write), backoffice (read) |
-| `@gannar/types` | Interfaces TypeScript compartidas | Todo |
+| `@cashbet/ui` | Componentes, theme tokens, Montserrat, Lucide | sports, backoffice, simulator |
+| `@cashbet/db` | Drizzle schema, connection pool, queries | backoffice, simulator, server |
+| `@cashbet/risk-engine` | Señales, evaluador, score calculator | server (write), backoffice (read) |
+| `@cashbet/types` | Interfaces TypeScript compartidas | Todo |
 
 ## Arquitectura de Componentes
 
@@ -808,7 +808,7 @@ Justificación de la separación:
 │  (Next.js)   │  │  (Next.js)   │  │  (Next.js)   │
 │              │  │              │  │              │
 │ sports.      │  │ sim.         │  │ admin.       │
-│ gannar-risk  │  │ gannar-risk  │  │ gannar-risk  │
+│ cashbet-risk  │  │ cashbet-risk  │  │ cashbet-risk  │
 └──────┬───────┘  └──────┬───────┘  └──────┬───────┘
        │                 │                  │
        │    ┌────────────┘                  │
@@ -816,7 +816,7 @@ Justificación de la separación:
        │    │    │
        ▼    ▼    ▼         Shared Packages
   ┌─────────────────────────────────────────────┐
-  │  @gannar/ui  │  @gannar/types               │
+  │  @cashbet/ui  │  @cashbet/types               │
   └─────────────────────────────────────────────┘
        │    │    │
        ▼    ▼    ▼
@@ -829,7 +829,7 @@ Justificación de la separación:
   │  │  Manager  │ │  Engine  │ │   Store    │  │
   │  └───────────┘ └──────────┘ └────────────┘  │
   │                                              │
-  │  @gannar/db  │  @gannar/risk-engine          │
+  │  @cashbet/db  │  @cashbet/risk-engine          │
   └──────────────────────┬───────────────────────┘
                          │
                   ┌──────▼──────┐
@@ -923,17 +923,17 @@ Push to main
 | 3 apps separadas (sports, backoffice, simulator) | Seguridad (admin aislado), deploy independiente, bundles optimizados, escalado separado |
 | pnpm workspaces | Más rápido que npm/yarn, deduplicación estricta, soporte nativo de monorepo |
 | Deducir saldo en `reserve` (no en `debit`) | Previene sobre-compromiso entre reserve y debit |
-| Next.js (mismo stack que GANNAR) | SSR/SSG, React Server Components, API Routes para admin, consistencia visual con GANNAR |
+| Next.js (mismo stack que CASHBET) | SSR/SSG, React Server Components, API Routes para admin, consistencia visual con CASHBET |
 | Fastify standalone para hot path | 2-3x más rápido que Next.js API Routes, schema validation nativa, dedicado a las 4 ops del proveedor |
-| Montserrat + Lucide React | Tipografía e iconos idénticos a GANNAR para consistencia de marca |
-| Tailwind CSS v4 con CSS variables | Dark mode nativo, misma convención de clases que GANNAR |
+| Montserrat + Lucide React | Tipografía e iconos idénticos a CASHBET para consistencia de marca |
+| Tailwind CSS v4 con CSS variables | Dark mode nativo, misma convención de clases que CASHBET |
 | pg directo en hot path, Drizzle para admin | Máximo rendimiento en operaciones críticas, productividad en las demás |
 | Reglas de riesgo en memoria, refresh periódico | Evita queries extra en el camino crítico (meta p99) |
 | Row-level locking sobre optimistic locking | Más simple, determinístico, sin loops de reintento bajo contención |
 | PostgreSQL único sobre event sourcing | Suficiente para 1K req/s, dramáticamente más simple |
 | Ledger append-only de transacciones | Auditoría completa, se puede reconstruir el saldo en cualquier punto |
 | Score numérico para niveles de riesgo | Escalamiento automático con posibilidad de override manual |
-| Vitest + Playwright + React Testing Library | Stack de testing alineado con GANNAR (data-testid), E2E nativo para Next.js |
+| Vitest + Playwright + React Testing Library | Stack de testing alineado con CASHBET (data-testid), E2E nativo para Next.js |
 | AWS Amplify Gen 3 (3 apps) | Cada app deploya independiente, misma DB, free tier soporta 25 apps |
 
 ---

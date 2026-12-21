@@ -1,5 +1,5 @@
 import type { HTMLAttributes } from "react";
-import type { RiskLevel } from "@gannar/types";
+import type { RiskLevel } from "@cashbet/types";
 
 type BadgeVariant = "success" | "warning" | "danger" | "info" | "neutral";
 

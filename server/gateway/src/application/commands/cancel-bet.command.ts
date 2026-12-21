@@ -5,7 +5,7 @@ import type { BetRepository } from "../../domain/betting/repositories/bet-reposi
 import type { IdempotencyService } from "../services/idempotency.service";
 import type { EventBus } from "../../infrastructure/messaging/event-bus";
 import { ok, fail, type Result } from "../../domain/shared/result";
-import type { CancelRequest, CancelResponse } from "@gannar/types";
+import type { CancelRequest, CancelResponse } from "@cashbet/types";
 import { fingerprint } from "../services/fingerprint";
 
 export class CancelBetCommand {

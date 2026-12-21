@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "../lib/api";
 import { queryKeys } from "../lib/query-keys";
-import type { RiskLevel } from "@gannar/types";
+import type { RiskLevel } from "@cashbet/types";
 
 export interface Player {
   id: string;

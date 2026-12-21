@@ -6,7 +6,7 @@ import type { BetRepository } from "../../domain/betting/repositories/bet-reposi
 import type { IdempotencyService } from "../services/idempotency.service";
 import type { EventBus } from "../../infrastructure/messaging/event-bus";
 import { ok, fail, type Result } from "../../domain/shared/result";
-import type { SettleRequest, SettleResponse } from "@gannar/types";
+import type { SettleRequest, SettleResponse } from "@cashbet/types";
 import { fingerprint } from "../services/fingerprint";
 
 export class SettleBetCommand {

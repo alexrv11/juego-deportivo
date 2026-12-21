@@ -3,7 +3,8 @@ import { PgWalletRepository } from "../infrastructure/persistence/pg-wallet.repo
 import { PgBetRepository } from "../infrastructure/persistence/pg-bet.repository";
 import { PgRiskRepository } from "../infrastructure/persistence/pg-risk.repository";
 import { PgIdempotencyStore } from "../infrastructure/persistence/pg-idempotency.store";
-import { InMemoryEventBus } from "../infrastructure/messaging/event-bus";
+import { type EventBus, InMemoryEventBus } from "../infrastructure/messaging/event-bus";
+import { SqsEventBus } from "../infrastructure/messaging/sqs-event-bus";
 import { ReserveBetCommand } from "../application/commands/reserve-bet.command";
 import { ConfirmBetCommand } from "../application/commands/confirm-bet.command";
 import { SettleBetCommand } from "../application/commands/settle-bet.command";
@@ -17,19 +18,43 @@ export interface Container {
   settleBetCommand: SettleBetCommand;
   cancelBetCommand: CancelBetCommand;
   cashOutBetCommand: CashOutBetCommand;
-  eventBus: InMemoryEventBus;
+  eventBus: EventBus;
 }
 
-export function createContainer(pool: Pool): Container {
+function createEventBus(): EventBus {
+  const sqsEndpoint = process.env.SQS_ENDPOINT;
+  const sqsQueueName = process.env.SQS_QUEUE_NAME;
+
+  if (!sqsQueueName) {
+    console.log("EventBus: using InMemoryEventBus (no SQS_QUEUE_NAME set)");
+    return new InMemoryEventBus();
+  }
+
+  console.log(`EventBus: using SqsEventBus (queue=${sqsQueueName}, endpoint=${sqsEndpoint ?? "AWS"})`);
+  return new SqsEventBus({
+    region: process.env.AWS_REGION ?? "us-east-1",
+    queueName: sqsQueueName,
+    ...(sqsEndpoint && {
+      endpoint: sqsEndpoint,
+      credentials: { accessKeyId: "local", secretAccessKey: "local" },
+    }),
+  });
+}
+
+export async function createContainer(pool: Pool): Promise<Container> {
   const walletRepo = new PgWalletRepository();
   const betRepo = new PgBetRepository();
   const riskRepo = new PgRiskRepository(pool);
   const idempotency = new PgIdempotencyStore();
-  const eventBus = new InMemoryEventBus();
+  const eventBus = createEventBus();
+
+  if (eventBus.init) await eventBus.init();
 
   // Wire domain event handlers
   const onBetPlaced = new OnBetPlacedHandler(pool, riskRepo);
   eventBus.subscribe("BetPlaced", (event) => onBetPlaced.handle(event));
+
+  if (eventBus.startPolling) eventBus.startPolling();
 
   return {
     reserveBetCommand: new ReserveBetCommand(pool, walletRepo, betRepo, riskRepo, idempotency, eventBus),

@@ -5,6 +5,9 @@ type EventHandler = (event: DomainEvent) => Promise<void>;
 export interface EventBus {
   publish(event: DomainEvent): void;
   subscribe(eventName: string, handler: EventHandler): void;
+  init?(): Promise<void>;
+  startPolling?(): void;
+  stopPolling?(): void;
 }
 
 export class InMemoryEventBus implements EventBus {

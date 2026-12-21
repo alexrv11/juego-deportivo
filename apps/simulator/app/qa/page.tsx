@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { Card, Button } from "@gannar/ui";
+import { Card, Button } from "@cashbet/ui";
 import {
   CheckCircle,
   XCircle,

@@ -3,7 +3,7 @@
 import { use } from "react";
 import Link from "next/link";
 import { ArrowLeft, Wallet, AlertTriangle, Loader2 } from "lucide-react";
-import { Card, Badge, RiskBadge } from "@gannar/ui";
+import { Card, Badge, RiskBadge } from "@cashbet/ui";
 import {
   Table,
   TableHeader,
@@ -11,7 +11,7 @@ import {
   TableRow,
   TableHead,
   TableCell,
-} from "@gannar/ui";
+} from "@cashbet/ui";
 import { usePlayer } from "../../../hooks/use-players";
 
 const statusVariant: Record<string, "info" | "success" | "danger" | "neutral" | "warning"> = {

@@ -1,4 +1,4 @@
-# Gannar Risk Management System — Solution Overview
+# CashBet Risk Management System — Solution Overview
 
 **Prueba Tecnica: Senior Fullstack Developer**
 **Candidato:** Alex
@@ -216,13 +216,13 @@ Each policy evaluates independently and emits signals:
 
 | Technology | Reason |
 |-----------|--------|
-| **Next.js 15 + React 19** | Same stack as GANNAR production. SSR, RSC, API Routes for backoffice. Visual consistency. |
+| **Next.js 15 + React 19** | Same stack as CASHBET production. SSR, RSC, API Routes for backoffice. Visual consistency. |
 | **Fastify 5 (standalone)** | 2-3x faster than Next.js API Routes. Dedicated to hot path (reserve/debit/settle/cancel). Native schema validation. |
 | **TypeScript (strict)** | End-to-end type safety from API schemas to UI components. Shared types package. |
 | **PostgreSQL 16** | ACID transactions, `SELECT FOR UPDATE`, `CHECK (balance >= 0)`, JSONB. Industry standard for financial systems. |
 | **pg (node-postgres)** | Direct driver for hot path — no ORM overhead on critical operations. |
 | **Drizzle ORM** | Migrations, seed data, backoffice queries. Type-safe SQL for non-critical paths. |
-| **Tailwind CSS v4** | CSS-first configuration, same convention as GANNAR. Dark mode via CSS variables. |
+| **Tailwind CSS v4** | CSS-first configuration, same convention as CASHBET. Dark mode via CSS variables. |
 | **Turborepo + pnpm** | Parallel builds, smart caching, strict dependency deduplication. |
 | **TanStack Query** | Server state cache with automatic invalidation. Optimistic updates for bet placement. |
 | **Zod** | Runtime validation at API boundaries. Schema-first design. |
@@ -281,7 +281,7 @@ Backoffice queries are read-heavy and latency-tolerant. Provider operations requ
 ### 7.1 Project Structure
 
 ```
-gannar-risk/
+cashbet-risk/
 |-- apps/
 |   |-- sports/          (Player-facing app, port 3000)
 |   |-- backoffice/      (Admin panel, port 3002)
@@ -378,9 +378,9 @@ make clean       # Full reset (volumes + rebuild)
 
 | App | Domain | Purpose |
 |-----|--------|---------|
-| sports | sports.gannar-risk.com | Player-facing |
-| backoffice | admin.gannar-risk.com | Admin panel |
-| simulator | sim.gannar-risk.com | QA & Demo |
+| sports | sports.cashbet-risk.com | Player-facing |
+| backoffice | admin.cashbet-risk.com | Admin panel |
+| simulator | sim.cashbet-risk.com | QA & Demo |
 
 **Cost estimate:**
 - **Free tier**: $0/month (sufficient for the technical test)

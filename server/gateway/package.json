@@ -1,5 +1,5 @@
 {
-  "name": "@gannar/gateway",
+  "name": "@cashbet/gateway",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -12,10 +12,11 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@aws-sdk/client-sqs": "^3.1195.0",
     "@fastify/cors": "^11.4.3",
-    "@gannar/db": "workspace:*",
-    "@gannar/risk-engine": "workspace:*",
-    "@gannar/types": "workspace:*",
+    "@cashbet/db": "workspace:*",
+    "@cashbet/risk-engine": "workspace:*",
+    "@cashbet/types": "workspace:*",
     "@sentry/node": "^8.0.0",
     "fastify": "^5.0.0",
     "pg": "^8.13.0",

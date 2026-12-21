@@ -1,6 +1,6 @@
 import { defineConfig } from "drizzle-kit";
 
-const DEFAULT_URL = "postgres://gannar:gannar_dev@localhost:5433/gannar_risk";
+const DEFAULT_URL = "postgres://cashbet:cashbet_dev@localhost:5433/cashbet_risk";
 
 export default defineConfig({
   schema: "./src/schema.ts",

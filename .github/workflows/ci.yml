@@ -27,7 +27,7 @@ jobs:
         run: pnpm turbo type-check
 
       - name: Unit Tests with Coverage
-        run: pnpm -F @gannar/gateway test:coverage
+        run: pnpm -F @cashbet/gateway test:coverage
 
       - name: Upload Coverage
         if: always()
@@ -46,9 +46,9 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: gannar
-          POSTGRES_PASSWORD: gannar_test
-          POSTGRES_DB: gannar_risk
+          POSTGRES_USER: cashbet
+          POSTGRES_PASSWORD: cashbet_test
+          POSTGRES_DB: cashbet_risk
         ports:
           - 5432:5432
         options: >-
@@ -58,7 +58,7 @@ jobs:
           --health-retries 5
 
     env:
-      DATABASE_URL: postgres://gannar:gannar_test@localhost:5432/gannar_risk
+      DATABASE_URL: postgres://cashbet:cashbet_test@localhost:5432/cashbet_risk
 
     steps:
       - uses: actions/checkout@v4
@@ -83,7 +83,7 @@ jobs:
 
       - name: Start Gateway
         run: |
-          pnpm -F @gannar/gateway dev &
+          pnpm -F @cashbet/gateway dev &
           sleep 5
           curl --retry 10 --retry-delay 2 --retry-connrefused http://localhost:3001/health
         env:

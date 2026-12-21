@@ -1,5 +1,5 @@
 {
-  "name": "@gannar/risk-engine",
+  "name": "@cashbet/risk-engine",
   "version": "0.1.0",
   "private": true,
   "main": "./src/index.ts",
@@ -13,7 +13,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@gannar/types": "workspace:*"
+    "@cashbet/types": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.6.0",

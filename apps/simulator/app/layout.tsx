@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { montserrat } from "@gannar/ui/theme";
+import { montserrat } from "@cashbet/ui/theme";
 import "./globals.css";
 import { Terminal } from "lucide-react";
 import { NavLinks } from "./nav-links";
 
 export const metadata: Metadata = {
-  title: "GANNAR Simulator",
+  title: "CASHBET Simulator",
   description: "QA & Demo tool for generating betting activity",
 };
 
@@ -23,7 +23,7 @@ export default function RootLayout({
               <div className="flex items-center gap-3">
                 <Terminal className="h-5 w-5 text-[var(--accent-primary)]" />
                 <h1 className="text-lg font-semibold text-[var(--text-primary)] tracking-tight">
-                  GANNAR <span className="text-[var(--accent-primary)]">Simulator</span>
+                  CASHBET <span className="text-[var(--accent-primary)]">Simulator</span>
                 </h1>
               </div>
               <NavLinks />

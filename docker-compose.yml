@@ -1,28 +1,37 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: gannar-postgres
+    container_name: cashbet-postgres
     ports:
       - "5433:5432"
     environment:
-      POSTGRES_USER: gannar
-      POSTGRES_PASSWORD: gannar_dev
-      POSTGRES_DB: gannar_risk
+      POSTGRES_USER: cashbet
+      POSTGRES_PASSWORD: cashbet_dev
+      POSTGRES_DB: cashbet_risk
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U gannar -d gannar_risk"]
+      test: ["CMD-SHELL", "pg_isready -U cashbet -d cashbet_risk"]
       interval: 5s
       timeout: 5s
       retries: 5
+
+  elasticmq:
+    image: softwaremill/elasticmq-native
+    container_name: cashbet-elasticmq
+    ports:
+      - "9324:9324"
+      - "9325:9325"
+    volumes:
+      - ./infra/elasticmq.conf:/opt/elasticmq.conf
 
   db-init:
     build:
       context: .
       dockerfile: packages/db/Dockerfile
-    container_name: gannar-db-init
+    container_name: cashbet-db-init
     environment:
-      DATABASE_URL: postgres://gannar:gannar_dev@postgres:5432/gannar_risk
+      DATABASE_URL: postgres://cashbet:cashbet_dev@postgres:5432/cashbet_risk
     depends_on:
       postgres:
         condition: service_healthy
@@ -31,16 +40,21 @@ services:
     build:
       context: .
       dockerfile: server/gateway/Dockerfile
-    container_name: gannar-gateway
+    container_name: cashbet-gateway
     ports:
       - "3001:3001"
     environment:
-      DATABASE_URL: postgres://gannar:gannar_dev@postgres:5432/gannar_risk
+      DATABASE_URL: postgres://cashbet:cashbet_dev@postgres:5432/cashbet_risk
       PORT: 3001
       NODE_ENV: development
+      SQS_ENDPOINT: http://elasticmq:9324
+      SQS_QUEUE_NAME: cashbet-events
+      AWS_REGION: us-east-1
     depends_on:
       db-init:
         condition: service_completed_successfully
+      elasticmq:
+        condition: service_started
 
   sports:
     build:
@@ -48,7 +62,7 @@ services:
       dockerfile: apps/Dockerfile
       args:
         APP_NAME: sports
-    container_name: gannar-sports
+    container_name: cashbet-sports
     ports:
       - "3000:3000"
     environment:
@@ -62,7 +76,7 @@ services:
       dockerfile: apps/Dockerfile
       args:
         APP_NAME: backoffice
-    container_name: gannar-backoffice
+    container_name: cashbet-backoffice
     ports:
       - "3002:3002"
     environment:
@@ -76,7 +90,7 @@ services:
       dockerfile: apps/Dockerfile
       args:
         APP_NAME: simulator
-    container_name: gannar-simulator
+    container_name: cashbet-simulator
     ports:
       - "3003:3003"
     environment:

@@ -12,7 +12,7 @@ export default function HomePage() {
             <div className="flex items-center gap-3">
               <Trophy className="h-6 w-6 text-[var(--accent-primary)]" />
               <span className="text-lg font-bold tracking-tight text-[var(--text-primary)]">
-                GANNAR
+                CASHBET
               </span>
             </div>
 

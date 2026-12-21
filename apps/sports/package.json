@@ -1,5 +1,5 @@
 {
-  "name": "@gannar/sports",
+  "name": "@cashbet/sports",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -11,8 +11,8 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@gannar/ui": "workspace:*",
-    "@gannar/types": "workspace:*",
+    "@cashbet/ui": "workspace:*",
+    "@cashbet/types": "workspace:*",
     "@tanstack/react-query": "^5.0.0",
     "lucide-react": "^0.460.0",
     "next": "^15.0.0",

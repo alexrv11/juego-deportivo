@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle, Loader2 } from "lucide-react";
-import { Card, Badge } from "@gannar/ui";
+import { Card, Badge } from "@cashbet/ui";
 import {
   Table,
   TableHeader,
@@ -9,7 +9,7 @@ import {
   TableRow,
   TableHead,
   TableCell,
-} from "@gannar/ui";
+} from "@cashbet/ui";
 import { useSignals } from "../../hooks/use-signals";
 
 const severityVariant: Record<string, "info" | "warning" | "danger"> = {

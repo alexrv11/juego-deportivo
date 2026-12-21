@@ -1,4 +1,4 @@
-# Gannar Risk — Sports Betting Risk Management System
+# CashBet Risk — Sports Betting Risk Management System
 
 Real-time risk management engine for a sports betting provider. Evaluates and decides whether to accept or reject bets based on configurable risk policies, maintains consistent player balances under high concurrency (1,000+ req/s), and handles provider retries and out-of-order messages — all with p99 < 300ms.
 
@@ -62,7 +62,7 @@ docker compose up -d postgres
 # 3. Create .env file
 cp .env.example .env
 # Or create manually:
-# DATABASE_URL=postgres://gannar:gannar_dev@localhost:5432/gannar_risk
+# DATABASE_URL=postgres://cashbet:cashbet_dev@localhost:5432/cashbet_risk
 
 # 4. Run migrations and seed
 pnpm db:migrate
@@ -87,7 +87,7 @@ docker compose up
 ## Project Structure
 
 ```
-gannar-risk/
+cashbet-risk/
 ├── apps/
 │   ├── sports/           Next.js — Player front (events, bet slip, account)
 │   ├── backoffice/       Next.js — Admin panel (dashboard, players, rules, signals)
@@ -155,7 +155,7 @@ Thresholds are configurable per level via the `risk_rules` table and editable fr
 pnpm test
 
 # Unit tests with coverage
-pnpm -F @gannar/gateway test:coverage
+pnpm -F @cashbet/gateway test:coverage
 
 # E2E tests (26 tests — requires running gateway + seeded database)
 npx playwright test

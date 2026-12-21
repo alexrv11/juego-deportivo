@@ -1,7 +1,7 @@
 "use client";
 
 import { Users, Receipt, DollarSign, AlertTriangle, Loader2 } from "lucide-react";
-import { Card, Badge } from "@gannar/ui";
+import { Card, Badge } from "@cashbet/ui";
 import {
   Table,
   TableHeader,
@@ -9,7 +9,7 @@ import {
   TableRow,
   TableHead,
   TableCell,
-} from "@gannar/ui";
+} from "@cashbet/ui";
 import { useDashboard } from "../hooks/use-dashboard";
 import { useBets } from "../hooks/use-bets";
 import { useSignals } from "../hooks/use-signals";

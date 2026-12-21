@@ -1,4 +1,4 @@
-# QA Test Cases — Gannar Risk Management System
+# QA Test Cases — CashBet Risk Management System
 
 > **Pre-requisite**: Run `make up` and confirm all services are green with `make status`.
 > **Reset DB**: Run `pnpm db:reset` to restore seed data between test runs.
@@ -423,8 +423,8 @@ These three conditions cause **automatic failure**. Validate first.
 | # | Step | Expected |
 |---|------|----------|
 | 1 | Run `make status` | All services green |
-| 2 | Run `docker ps` | 5 containers: gannar-postgres, gannar-gateway, gannar-sports, gannar-backoffice, gannar-simulator |
-| 3 | Run `docker logs gannar-db-init` | "Seed completed successfully" |
+| 2 | Run `docker ps` | 5 containers: cashbet-postgres, cashbet-gateway, cashbet-sports, cashbet-backoffice, cashbet-simulator |
+| 3 | Run `docker logs cashbet-db-init` | "Seed completed successfully" |
 
 ### TC-9.3: Database Reset & Re-seed
 
@@ -440,7 +440,7 @@ These three conditions cause **automatic failure**. Validate first.
 
 | # | Check | Where | Expected |
 |---|-------|-------|----------|
-| 1 | Dark theme (#0B1426 background) | ALL APPS | Consistent GANNAR branding |
+| 1 | Dark theme (#0B1426 background) | ALL APPS | Consistent CASHBET branding |
 | 2 | Montserrat font loads | ALL APPS | Check via DevTools > Computed styles |
 | 3 | Tailwind CSS styles applied | ALL APPS | Cards, badges, tables styled (not unstyled HTML) |
 | 4 | Responsive layout (375px viewport) | ALL APPS | No horizontal scroll, elements stack |

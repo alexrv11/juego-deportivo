@@ -6,7 +6,7 @@ import type { BetRepository } from "../../domain/betting/repositories/bet-reposi
 import type { IdempotencyService } from "../services/idempotency.service";
 import type { EventBus } from "../../infrastructure/messaging/event-bus";
 import { ok, fail, type Result } from "../../domain/shared/result";
-import type { CashOutRequest, CashOutResponse } from "@gannar/types";
+import type { CashOutRequest, CashOutResponse } from "@cashbet/types";
 import { fingerprint } from "../services/fingerprint";
 
 // Cash-out margin: the house keeps 5% of the potential payout

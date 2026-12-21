@@ -31,7 +31,7 @@ export function Sidebar() {
           </div>
           <div>
             <span className="text-lg font-bold tracking-wide text-[var(--text-primary)]">
-              GANNAR
+              CASHBET
             </span>
             <span className="block text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
               Backoffice

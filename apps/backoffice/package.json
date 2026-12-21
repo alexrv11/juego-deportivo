@@ -1,5 +1,5 @@
 {
-  "name": "@gannar/backoffice",
+  "name": "@cashbet/backoffice",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -11,10 +11,10 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@gannar/ui": "workspace:*",
-    "@gannar/db": "workspace:*",
-    "@gannar/types": "workspace:*",
-    "@gannar/risk-engine": "workspace:*",
+    "@cashbet/ui": "workspace:*",
+    "@cashbet/db": "workspace:*",
+    "@cashbet/types": "workspace:*",
+    "@cashbet/risk-engine": "workspace:*",
     "@tanstack/react-query": "^5.0.0",
     "lucide-react": "^0.460.0",
     "next": "^15.0.0",

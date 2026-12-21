@@ -27,7 +27,7 @@ async function start() {
   const pool = createPool();
   await pool.query("SELECT 1");
 
-  const container = createContainer(pool);
+  const container = await createContainer(pool);
 
   const app = Fastify({
     logger: {

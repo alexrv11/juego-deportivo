@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Trophy, Wallet, Loader2, Banknote } from "lucide-react";
-import { Card, Badge, Button, Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@gannar/ui";
+import { Card, Badge, Button, Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@cashbet/ui";
 import { useCurrentPlayer } from "../../hooks/use-player";
 import { useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "../../lib/api";
@@ -55,7 +55,7 @@ export default function AccountPage() {
             <div className="flex items-center gap-3">
               <Trophy className="h-6 w-6 text-[var(--accent-primary)]" />
               <span className="text-lg font-bold tracking-tight text-[var(--text-primary)]">
-                GANNAR
+                CASHBET
               </span>
             </div>
             <nav className="flex items-center gap-6">

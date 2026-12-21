@@ -13,7 +13,7 @@ import type { BetRepository } from "../../../domain/betting/repositories/bet-rep
 import type { RiskRepository } from "../../../domain/risk/repositories/risk-repository";
 import type { IdempotencyService, ClaimResult } from "../../services/idempotency.service";
 import type { EventBus } from "../../../infrastructure/messaging/event-bus";
-import type { ReserveRequest } from "@gannar/types";
+import type { ReserveRequest } from "@cashbet/types";
 
 // --- Mock factories ---
 function mockPoolClient() {

@@ -1,7 +1,7 @@
 "use client";
 
 import { X, Trash2 } from "lucide-react";
-import { Button } from "@gannar/ui";
+import { Button } from "@cashbet/ui";
 
 export interface BetSelection {
   id: string;

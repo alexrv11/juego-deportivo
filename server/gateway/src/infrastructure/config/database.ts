@@ -1,6 +1,6 @@
 import { Pool } from "pg";
 
-const DEFAULT_URL = "postgres://gannar:gannar_dev@localhost:5433/gannar_risk";
+const DEFAULT_URL = "postgres://cashbet:cashbet_dev@localhost:5433/cashbet_risk";
 
 export function createPool(): Pool {
   return new Pool({

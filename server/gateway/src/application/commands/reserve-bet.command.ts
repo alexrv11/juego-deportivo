@@ -11,7 +11,7 @@ import type { BetRepository } from "../../domain/betting/repositories/bet-reposi
 import type { RiskRepository } from "../../domain/risk/repositories/risk-repository";
 import type { IdempotencyService } from "../services/idempotency.service";
 import type { EventBus } from "../../infrastructure/messaging/event-bus";
-import type { ReserveRequest, ReserveResponse } from "@gannar/types";
+import type { ReserveRequest, ReserveResponse } from "@cashbet/types";
 import { ok, fail, type Result } from "../../domain/shared/result";
 import { fingerprint } from "../services/fingerprint";
 

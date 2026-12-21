@@ -12,7 +12,7 @@ multiple times. Without idempotency guarantees:
 - A winning payout is credited multiple times
 - A cancelled bet releases funds more than once
 
-**These are automatic-fail criteria in the Gannar technical test.**
+**These are automatic-fail criteria in the CashBet technical test.**
 
 ---
 

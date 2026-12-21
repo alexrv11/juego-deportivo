@@ -1,5 +1,5 @@
 {
-  "name": "@gannar/db",
+  "name": "@cashbet/db",
   "version": "0.1.0",
   "private": true,
   "main": "./src/index.ts",
@@ -19,7 +19,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@gannar/types": "workspace:*",
+    "@cashbet/types": "workspace:*",
     "drizzle-orm": "^0.36.0",
     "pg": "^8.13.0"
   },

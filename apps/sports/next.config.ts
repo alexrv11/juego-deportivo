@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
-  transpilePackages: ["@gannar/ui", "@gannar/types"],
+  transpilePackages: ["@cashbet/ui", "@cashbet/types"],
   serverExternalPackages: ["@sentry/node", "@sentry/nextjs"],
 };
 

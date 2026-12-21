@@ -7,4 +7,4 @@ export type {
   RiskEvaluation,
   RiskRule,
   RiskSignal,
-} from "@gannar/types";
+} from "@cashbet/types";

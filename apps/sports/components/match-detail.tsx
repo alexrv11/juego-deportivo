@@ -3,7 +3,7 @@
 import { useState, useCallback } from "react";
 import Link from "next/link";
 import { ArrowLeft, Clock, Zap, ChevronDown, Trophy, Wallet, Loader2 } from "lucide-react";
-import { Card, Badge, Button } from "@gannar/ui";
+import { Card, Badge, Button } from "@cashbet/ui";
 import { BetSlip, type BetSelection } from "./bet-slip";
 import { useEvent, type Selection } from "../hooks/use-events";
 import { useBalance } from "../hooks/use-player";
@@ -114,7 +114,7 @@ export function MatchDetail({ eventId }: { eventId: string }) {
             <div className="flex items-center gap-3">
               <Trophy className="h-6 w-6 text-[var(--accent-primary)]" />
               <span className="text-lg font-bold tracking-tight text-[var(--text-primary)]">
-                GANNAR
+                CASHBET
               </span>
             </div>
             <Link

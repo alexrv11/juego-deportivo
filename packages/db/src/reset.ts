@@ -8,7 +8,7 @@ async function reset() {
       DROP SCHEMA public CASCADE;
       CREATE SCHEMA public;
       GRANT ALL ON SCHEMA public TO public;
-      GRANT ALL ON SCHEMA public TO gannar;
+      GRANT ALL ON SCHEMA public TO cashbet;
     `);
     console.log("Database reset: all tables dropped");
   } finally {

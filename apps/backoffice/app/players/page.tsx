@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Users, Loader2 } from "lucide-react";
-import { Card, RiskBadge, Button } from "@gannar/ui";
+import { Card, RiskBadge, Button } from "@cashbet/ui";
 import {
   Table,
   TableHeader,
@@ -10,7 +10,7 @@ import {
   TableRow,
   TableHead,
   TableCell,
-} from "@gannar/ui";
+} from "@cashbet/ui";
 import { usePlayers } from "../../hooks/use-players";
 
 export default function PlayersPage() {

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { montserrat } from "@gannar/ui/theme";
+import { montserrat } from "@cashbet/ui/theme";
 import { QueryProvider } from "../lib/query-provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "GANNAR Sports",
+  title: "CASHBET Sports",
   description: "Sports betting platform",
 };
 

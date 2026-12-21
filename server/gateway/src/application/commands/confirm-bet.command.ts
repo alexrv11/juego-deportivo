@@ -4,7 +4,7 @@ import type { IdempotencyService } from "../services/idempotency.service";
 import type { EventBus } from "../../infrastructure/messaging/event-bus";
 import { ReserveId } from "../../domain/betting/value-objects/reserve-id";
 import { ok, fail, type Result } from "../../domain/shared/result";
-import type { DebitRequest, DebitResponse } from "@gannar/types";
+import type { DebitRequest, DebitResponse } from "@cashbet/types";
 import { fingerprint } from "../services/fingerprint";
 
 export class ConfirmBetCommand {

@@ -3,7 +3,7 @@
 
 help: ## Show available commands
 	@echo ""
-	@echo "  Gannar Risk — Make Commands"
+	@echo "  CashBet Risk — Make Commands"
 	@echo "  ==========================="
 	@echo ""
 	@grep -E '^[a-zA-Z\\:]+:.*##' $(MAKEFILE_LIST) | sed 's/\\://g' | awk -F ':.*## ' '{printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
@@ -49,25 +49,25 @@ clean: ## Nuke volumes + rebuild from scratch (resets DB)
 # --------------------------------------------------------------------------
 
 dev\:sports: ## Stop Docker sports + run locally with hot-reload (:3000)
-	@echo "Stopping Docker container gannar-sports..."
+	@echo "Stopping Docker container cashbet-sports..."
 	-docker compose stop sports
 	@echo "Starting sports app locally on http://localhost:3000 (hot-reload)..."
-	NEXT_PUBLIC_GATEWAY_URL=http://localhost:3001 pnpm --filter @gannar/sports dev
+	NEXT_PUBLIC_GATEWAY_URL=http://localhost:3001 pnpm --filter @cashbet/sports dev
 
 dev\:backoffice: ## Stop Docker backoffice + run locally with hot-reload (:3002)
-	@echo "Stopping Docker container gannar-backoffice..."
+	@echo "Stopping Docker container cashbet-backoffice..."
 	-docker compose stop backoffice
 	@echo "Starting backoffice app locally on http://localhost:3002 (hot-reload)..."
-	NEXT_PUBLIC_GATEWAY_URL=http://localhost:3001 pnpm --filter @gannar/backoffice dev
+	NEXT_PUBLIC_GATEWAY_URL=http://localhost:3001 pnpm --filter @cashbet/backoffice dev
 
 dev\:simulator: ## Stop Docker simulator + run locally with hot-reload (:3003)
-	@echo "Stopping Docker container gannar-simulator..."
+	@echo "Stopping Docker container cashbet-simulator..."
 	-docker compose stop simulator
 	@echo "Starting simulator app locally on http://localhost:3003 (hot-reload)..."
-	NEXT_PUBLIC_GATEWAY_URL=http://localhost:3001 pnpm --filter @gannar/simulator dev
+	NEXT_PUBLIC_GATEWAY_URL=http://localhost:3001 pnpm --filter @cashbet/simulator dev
 
 dev\:gateway: ## Stop Docker gateway + run locally with hot-reload (:3001)
-	@echo "Stopping Docker container gannar-gateway..."
+	@echo "Stopping Docker container cashbet-gateway..."
 	-docker compose stop gateway
 	@echo "Starting gateway locally on http://localhost:3001 (hot-reload)..."
-	DATABASE_URL=postgres://gannar:gannar_dev@localhost:5433/gannar_risk pnpm --filter @gannar/gateway dev
+	DATABASE_URL=postgres://cashbet:cashbet_dev@localhost:5433/cashbet_risk pnpm --filter @cashbet/gateway dev

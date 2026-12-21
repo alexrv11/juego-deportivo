@@ -1,7 +1,7 @@
 "use client";
 
 import { Shield, Loader2 } from "lucide-react";
-import { Card, Badge, RiskBadge } from "@gannar/ui";
+import { Card, Badge, RiskBadge } from "@cashbet/ui";
 import {
   Table,
   TableHeader,
@@ -9,7 +9,7 @@ import {
   TableRow,
   TableHead,
   TableCell,
-} from "@gannar/ui";
+} from "@cashbet/ui";
 import { useRules, type RiskRule } from "../../hooks/use-rules";
 
 const codeDescriptions: Record<string, string> = {

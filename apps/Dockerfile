@@ -12,4 +12,4 @@ RUN pnpm install --frozen-lockfile || pnpm install
 
 ENV APP_NAME=${APP_NAME}
 ENV NEXT_TELEMETRY_DISABLED=1
-CMD ["sh", "-c", "pnpm --filter @gannar/${APP_NAME} dev"]
+CMD ["sh", "-c", "pnpm --filter @cashbet/${APP_NAME} dev"]

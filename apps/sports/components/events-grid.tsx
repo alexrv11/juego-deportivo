@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Clock, Zap, BarChart3, Loader2 } from "lucide-react";
-import { Card, Badge } from "@gannar/ui";
+import { Card, Badge } from "@cashbet/ui";
 import { EventFilters } from "./event-filters";
 import { useEvents } from "../hooks/use-events";
 
