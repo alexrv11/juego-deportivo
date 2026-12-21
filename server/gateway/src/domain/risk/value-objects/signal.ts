@@ -6,7 +6,8 @@ export type SignalCode =
   | "MAX_STAKE"
   | "MAX_PAYOUT"
   | "LIVE_BET_LIMIT"
-  | "WIN_RATE_ANOMALY";
+  | "WIN_RATE_ANOMALY"
+  | "BLOCKED";
 
 export type SignalSeverity = "info" | "warning" | "critical";
 

@@ -176,7 +176,7 @@ export default function PlayerDetailPage({
           </div>
           {player.signals.length === 0 ? (
             <div className="p-6 text-center text-sm text-[var(--text-muted)]">
-              No risk signals. Player is in good standing.
+              No risk signals recorded.
             </div>
           ) : (
             <div className="divide-y divide-[var(--border-default)]">

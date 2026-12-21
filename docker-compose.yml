@@ -52,7 +52,7 @@ services:
     ports:
       - "3000:3000"
     environment:
-      NEXT_PUBLIC_GATEWAY_URL: http://gateway:3001
+      NEXT_PUBLIC_GATEWAY_URL: http://localhost:3001
     depends_on:
       - gateway
 
@@ -66,7 +66,7 @@ services:
     ports:
       - "3002:3002"
     environment:
-      NEXT_PUBLIC_GATEWAY_URL: http://gateway:3001
+      NEXT_PUBLIC_GATEWAY_URL: http://localhost:3001
     depends_on:
       - gateway
 
@@ -80,7 +80,7 @@ services:
     ports:
       - "3003:3003"
     environment:
-      NEXT_PUBLIC_GATEWAY_URL: http://gateway:3001
+      NEXT_PUBLIC_GATEWAY_URL: http://localhost:3001
     depends_on:
       - gateway
 

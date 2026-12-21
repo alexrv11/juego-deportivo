@@ -9,6 +9,7 @@ const SIGNAL_POINTS: Record<SignalCode, number> = {
   MAX_STAKE: 3,
   MAX_PAYOUT: 3,
   LIVE_BET_LIMIT: 3,
+  BLOCKED: 0,
 };
 
 export class RiskScore {

@@ -45,14 +45,20 @@ interface ResultsSummary {
 /* -------------------------------------------------------------------------- */
 
 const PLAYERS = [
-  "player-001",
-  "player-002",
-  "player-003",
-  "player-004",
-  "player-005",
+  { id: "player-001", name: "Carlos Mendez" },
+  { id: "player-002", name: "Maria Lopez" },
+  { id: "player-003", name: "Juan Perez" },
+  { id: "player-004", name: "Ana Garcia" },
+  { id: "player-005", name: "Diego Torres" },
 ];
 
-const EVENTS = ["evt-001", "evt-002", "evt-003", "evt-004", "evt-005"];
+const EVENTS = [
+  { id: "evt-001", name: "Real Madrid vs Barcelona" },
+  { id: "evt-002", name: "Man City vs Liverpool" },
+  { id: "evt-003", name: "Bayern Munich vs PSG" },
+  { id: "evt-004", name: "Boca Juniors vs River Plate" },
+  { id: "evt-005", name: "Inter Miami vs LA Galaxy" },
+];
 
 const OP_TYPES: { value: OperationType; label: string }[] = [
   { value: "full-flow", label: "Full Flow" },
@@ -93,11 +99,15 @@ async function callGateway(
   step: LogEntry["type"],
   playerId: string,
   reserveId: string,
+  selectedEvent: string,
+  overrides?: { stake?: string; odds?: string },
 ): Promise<LogEntry> {
   const startTime = Date.now();
-  const eventId = EVENTS[Math.floor(Math.random() * EVENTS.length)]!;
-  const stake = (10 + Math.random() * 200).toFixed(2);
-  const odds = (1.5 + Math.random() * 3).toFixed(2);
+  const eventId = selectedEvent === "random"
+    ? EVENTS[Math.floor(Math.random() * EVENTS.length)]!.id
+    : selectedEvent;
+  const stake = overrides?.stake || (10 + Math.random() * 200).toFixed(2);
+  const odds = overrides?.odds || (1.5 + Math.random() * 3).toFixed(2);
   const potentialPayout = (parseFloat(stake) * parseFloat(odds)).toFixed(2);
 
   let path: string;
@@ -186,10 +196,18 @@ export default function SimulatorPage() {
   /* ---- Configuration state ---- */
   const [gatewayUrl, setGatewayUrl] = useState("http://localhost:3001");
   const [sourceName, setSourceName] = useState("simulator");
-  const [selectedPlayer, setSelectedPlayer] = useState(PLAYERS[0]!);
+  const [selectedPlayer, setSelectedPlayer] = useState(PLAYERS[0]!.id);
+  const [selectedEvent, setSelectedEvent] = useState("random");
   const [opType, setOpType] = useState<OperationType>("full-flow");
   const [numOps, setNumOps] = useState(1);
   const [delayMs, setDelayMs] = useState(500);
+
+  /* ---- Advanced payload state ---- */
+  const [customStake, setCustomStake] = useState("");
+  const [customOdds, setCustomOdds] = useState("");
+  const [customReserveId, setCustomReserveId] = useState("");
+  const [lastReserveId, setLastReserveId] = useState("");
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   /* ---- Runtime state ---- */
   const [status, setStatus] = useState<SimulationStatus>("idle");
@@ -222,10 +240,15 @@ export default function SimulatorPage() {
     let completedSteps = 0;
 
     try {
+      const overrides: { stake?: string; odds?: string } = {};
+      if (customStake) overrides.stake = customStake;
+      if (customOdds) overrides.odds = customOdds;
+
       for (let i = 0; i < numOps; i++) {
         if (abortRef.current) break;
 
-        const reserveId = `sim-${Date.now()}-${i}`;
+        const reserveId = customReserveId || `sim-${Date.now()}-${i}`;
+        setLastReserveId(reserveId);
 
         for (const step of steps) {
           if (abortRef.current) break;
@@ -236,6 +259,8 @@ export default function SimulatorPage() {
             step,
             selectedPlayer,
             reserveId,
+            selectedEvent,
+            Object.keys(overrides).length > 0 ? overrides : undefined,
           );
           allLogs.push(entry);
           setLogs((prev) => [...prev, entry]);
@@ -275,7 +300,7 @@ export default function SimulatorPage() {
     } catch {
       setStatus("error");
     }
-  }, [gatewayUrl, sourceName, opType, numOps, selectedPlayer, delayMs]);
+  }, [gatewayUrl, sourceName, opType, numOps, selectedPlayer, selectedEvent, delayMs, customStake, customOdds, customReserveId]);
 
   const stopSimulation = useCallback(() => {
     abortRef.current = true;
@@ -346,8 +371,28 @@ export default function SimulatorPage() {
               className="w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--background-input)] px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)] focus:border-transparent disabled:opacity-50"
             >
               {PLAYERS.map((p) => (
-                <option key={p} value={p}>
-                  {p}
+                <option key={p.id} value={p.id}>
+                  {p.name} ({p.id})
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {/* Event selector */}
+          <label className="block">
+            <span className="text-sm font-medium text-[var(--text-secondary)] mb-1.5 block">
+              Event
+            </span>
+            <select
+              value={selectedEvent}
+              onChange={(e) => setSelectedEvent(e.target.value)}
+              disabled={isRunning}
+              className="w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--background-input)] px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)] focus:border-transparent disabled:opacity-50"
+            >
+              <option value="random">Random</option>
+              {EVENTS.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.name} ({e.id})
                 </option>
               ))}
             </select>
@@ -417,6 +462,82 @@ export default function SimulatorPage() {
               className="w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--background-input)] px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)] focus:border-transparent disabled:opacity-50"
             />
           </label>
+        </div>
+
+        {/* Advanced Options */}
+        <div className="mt-5 border-t border-[var(--border-default)] pt-4">
+          <button
+            type="button"
+            onClick={() => setShowAdvanced((v) => !v)}
+            className="text-sm font-medium text-[var(--accent-primary)] hover:underline"
+          >
+            {showAdvanced ? "Hide" : "Show"} Advanced Options
+          </button>
+
+          {showAdvanced && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mt-4">
+              {/* Custom Stake */}
+              <label className="block">
+                <span className="text-sm font-medium text-[var(--text-secondary)] mb-1.5 block">
+                  Stake (USD)
+                </span>
+                <input
+                  type="text"
+                  value={customStake}
+                  onChange={(e) => setCustomStake(e.target.value)}
+                  disabled={isRunning}
+                  placeholder="Random ($10–$200)"
+                  className="w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--background-input)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)] focus:border-transparent disabled:opacity-50"
+                />
+              </label>
+
+              {/* Custom Odds */}
+              <label className="block">
+                <span className="text-sm font-medium text-[var(--text-secondary)] mb-1.5 block">
+                  Odds
+                </span>
+                <input
+                  type="text"
+                  value={customOdds}
+                  onChange={(e) => setCustomOdds(e.target.value)}
+                  disabled={isRunning}
+                  placeholder="Random (1.50–4.50)"
+                  className="w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--background-input)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)] focus:border-transparent disabled:opacity-50"
+                />
+              </label>
+
+              {/* Custom Reserve ID */}
+              <label className="block">
+                <span className="text-sm font-medium text-[var(--text-secondary)] mb-1.5 block">
+                  Reserve ID
+                </span>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={customReserveId}
+                    onChange={(e) => setCustomReserveId(e.target.value)}
+                    disabled={isRunning}
+                    placeholder="Auto-generated"
+                    className="flex-1 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--background-input)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)] focus:border-transparent disabled:opacity-50"
+                  />
+                  {lastReserveId && (
+                    <button
+                      type="button"
+                      onClick={() => setCustomReserveId(lastReserveId)}
+                      disabled={isRunning}
+                      title={`Replay: ${lastReserveId}`}
+                      className="shrink-0 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--background-input)] px-3 py-2 text-xs font-medium text-[var(--accent-primary)] hover:bg-[var(--accent-primary)] hover:text-white transition-colors disabled:opacity-50"
+                    >
+                      Replay Last
+                    </button>
+                  )}
+                </div>
+                <span className="text-xs text-[var(--text-muted)] mt-1 block">
+                  Set a fixed ID and run twice to test duplicate entry (idempotency)
+                </span>
+              </label>
+            </div>
+          )}
         </div>
       </Card>
 

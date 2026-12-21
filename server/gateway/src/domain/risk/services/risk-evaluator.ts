@@ -30,7 +30,11 @@ export class RiskEvaluator {
 
   evaluate(ctx: PolicyContext, rules: RiskRule[]): RiskEvaluation {
     if (ctx.riskLevel === "BLOCKED") {
-      return { accepted: false, signals: [], reason: "Player is blocked" };
+      return {
+        accepted: false,
+        signals: [{ code: "BLOCKED", severity: "critical" as const, details: { riskLevel: "BLOCKED" } }],
+        reason: "Player is blocked",
+      };
     }
 
     const signals: Signal[] = [];
