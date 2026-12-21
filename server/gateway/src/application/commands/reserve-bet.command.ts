@@ -174,6 +174,15 @@ export class ReserveBetCommand {
 
       await this.betRepo.save(bet, client);
 
+      // Append-only ledger entry for accepted reserves
+      if (response.status === "accepted") {
+        await client.query(
+          `INSERT INTO transactions (idempotency_key, player_id, bet_id, type, amount, balance_after)
+           VALUES ($1, $2, $3, 'reserve', $4, $5)`,
+          [idempotencyKey, wallet!.id, bet.id, -stake.amount, wallet!.balance.amount]
+        );
+      }
+
       if (evaluation.signals.length > 0) {
         await this.riskRepo.saveSignals(bet.id, internalPlayerId, evaluation.signals, client);
       }

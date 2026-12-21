@@ -139,8 +139,9 @@ describe("SettleBetCommand — Duplicate Charge & Balance Safety", () => {
     bet.confirm();
     bet.clearEvents();
 
+    const wallet = PlayerWallet.fromPersistence("uuid-1", 1000, "USD", "player-001");
     const walletRepo: WalletRepository = {
-      findByPlayerIdForUpdate: vi.fn(),
+      findByPlayerIdForUpdate: vi.fn().mockResolvedValue(wallet),
       save: vi.fn(),
     };
     const betRepo = {
@@ -165,8 +166,8 @@ describe("SettleBetCommand — Duplicate Charge & Balance Safety", () => {
 
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.value.status).toBe("settled");
-    // Wallet should not be fetched or saved on loss
-    expect(walletRepo.findByPlayerIdForUpdate).not.toHaveBeenCalled();
+    // Wallet fetched for ledger entry but not saved (no balance change)
+    expect(walletRepo.findByPlayerIdForUpdate).toHaveBeenCalledOnce();
     expect(walletRepo.save).not.toHaveBeenCalled();
   });
 

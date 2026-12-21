@@ -221,6 +221,28 @@ export function queryRoutes(pool: Pool) {
       return rows;
     });
 
+    // GET /transactions — append-only ledger
+    app.get("/transactions", async () => {
+      const { rows } = await pool.query(`
+        SELECT
+          t.id,
+          t.idempotency_key AS "idempotencyKey",
+          t.type,
+          t.amount,
+          t.balance_after AS "balanceAfter",
+          t.created_at AS "createdAt",
+          p.name AS "playerName",
+          p.external_id AS "playerExternalId",
+          b.reserve_id AS "betReserveId"
+        FROM transactions t
+        LEFT JOIN players p ON p.id = t.player_id
+        LEFT JOIN bets b ON b.id = t.bet_id
+        ORDER BY t.created_at DESC
+        LIMIT 100
+      `);
+      return rows;
+    });
+
     // GET /dashboard — aggregated KPIs
     app.get("/dashboard", async () => {
       const [playersRes, betsRes, volumeRes, alertsRes] = await Promise.all([

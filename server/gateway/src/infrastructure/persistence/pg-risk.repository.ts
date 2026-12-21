@@ -11,14 +11,14 @@ export class PgRiskRepository implements RiskRepository {
   async findProfileByPlayerId(playerId: string, client: unknown): Promise<RiskProfile | null> {
     const pg = client as PoolClient;
     const result = await pg.query(
-      "SELECT risk_level, risk_score FROM players WHERE external_id = $1",
+      "SELECT external_id, risk_level, risk_score FROM players WHERE external_id = $1 OR id::text = $1 LIMIT 1",
       [playerId]
     );
     const row = result.rows[0];
     if (!row) return null;
 
     return RiskProfile.fromPersistence(
-      playerId,
+      row.external_id,
       row.risk_level,
       parseInt(row.risk_score)
     );

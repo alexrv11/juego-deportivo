@@ -72,6 +72,13 @@ export class CancelBetCommand {
       await this.walletRepo.save(wallet, client);
       await this.betRepo.update(bet, client);
 
+      // Append-only ledger: cancel (refund)
+      await client.query(
+        `INSERT INTO transactions (idempotency_key, player_id, bet_id, type, amount, balance_after)
+         VALUES ($1, $2, $3, 'cancel', $4, $5)`,
+        [idempotencyKey, wallet.id, bet.id, bet.stake.amount, wallet.balance.amount]
+      );
+
       const response: CancelResponse = { reserveId: request.reserveId, status: "cancelled" };
       await this.idempotency.complete(request.playerId, idempotencyKey, 200, response, client);
       await client.query("COMMIT");

@@ -1,3 +1,5 @@
+import * as Sentry from "@sentry/node";
+
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import { createPool } from "./infrastructure/config/database";
@@ -11,6 +13,14 @@ import { queryRoutes } from "./interfaces/http/routes/query.routes";
 import { errorHandler } from "./interfaces/http/middleware/error-handler";
 
 const PORT = Number(process.env.PORT) || 3001;
+
+if (process.env.SENTRY_DSN) {
+  Sentry.init({
+    dsn: process.env.SENTRY_DSN,
+    environment: process.env.NODE_ENV || "development",
+    tracesSampleRate: process.env.NODE_ENV === "production" ? 0.2 : 1.0,
+  });
+}
 
 async function start() {
   const pool = createPool();

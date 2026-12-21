@@ -8,6 +8,7 @@ import { ReserveBetCommand } from "../application/commands/reserve-bet.command";
 import { ConfirmBetCommand } from "../application/commands/confirm-bet.command";
 import { SettleBetCommand } from "../application/commands/settle-bet.command";
 import { CancelBetCommand } from "../application/commands/cancel-bet.command";
+import { OnBetPlacedHandler } from "../application/event-handlers/on-bet-placed.handler";
 
 export interface Container {
   reserveBetCommand: ReserveBetCommand;
@@ -23,6 +24,10 @@ export function createContainer(pool: Pool): Container {
   const riskRepo = new PgRiskRepository(pool);
   const idempotency = new PgIdempotencyStore();
   const eventBus = new InMemoryEventBus();
+
+  // Wire domain event handlers
+  const onBetPlaced = new OnBetPlacedHandler(pool, riskRepo);
+  eventBus.subscribe("BetPlaced", (event) => onBetPlaced.handle(event));
 
   return {
     reserveBetCommand: new ReserveBetCommand(pool, walletRepo, betRepo, riskRepo, idempotency, eventBus),

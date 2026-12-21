@@ -1,5 +1,6 @@
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify";
 import { ZodError } from "zod";
+import * as Sentry from "@sentry/node";
 
 export function errorHandler(
   error: FastifyError,
@@ -14,6 +15,7 @@ export function errorHandler(
   }
 
   request.log.error(error);
+  Sentry.captureException(error);
 
   return reply.status(500).send({
     error: "Internal server error",

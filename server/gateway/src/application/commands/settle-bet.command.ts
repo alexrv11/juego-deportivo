@@ -77,11 +77,28 @@ export class SettleBetCommand {
         await this.walletRepo.save(wallet, client);
         balanceAfter = wallet.balance.amount;
 
+        // Append-only ledger: settle win
+        await client.query(
+          `INSERT INTO transactions (idempotency_key, player_id, bet_id, type, amount, balance_after)
+           VALUES ($1, $2, $3, 'settle_win', $4, $5)`,
+          [idempotencyKey, wallet.id, bet.id, payout.amount, wallet.balance.amount]
+        );
+
         for (const event of wallet.clearEvents()) {
           this.eventBus.publish(event);
         }
       } else {
         bet.settleLoss();
+
+        // Append-only ledger: settle loss (no balance change, but audit record)
+        const walletForLedger = await this.walletRepo.findByPlayerIdForUpdate(bet.playerId, client);
+        if (walletForLedger) {
+          await client.query(
+            `INSERT INTO transactions (idempotency_key, player_id, bet_id, type, amount, balance_after)
+             VALUES ($1, $2, $3, 'settle_loss', 0, $4)`,
+            [idempotencyKey, walletForLedger.id, bet.id, walletForLedger.balance.amount]
+          );
+        }
       }
 
       await this.betRepo.update(bet, client);
